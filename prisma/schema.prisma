@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Facture active (clé primaire = N° Facture Sage X3). Zéro historique : supprimée quand absente de l'import.
+model Invoice {
+  number         String     @id
+  date           DateTime
+  dueDate        DateTime?
+  clientCode     String     @default("")
+  clientName     String     @default("")
+  driver         String     @default("")
+  paymentMode    String     @default("")
+  amount         Decimal    @db.Decimal(14, 3)
+  balance        Decimal    @db.Decimal(14, 3)
+  brvAmount      Decimal?   @db.Decimal(14, 3)
+  module         String // DIVERS | GMS
+  stage          String // étape / catégorie actuelle
+  responsible    String // service responsable (chrono SLA)
+  pendingService String? // en attente d'acceptation par
+  pendingStage   String?
+  slaStart       DateTime   @default(now())
+  lotId          String?
+  lot            Lot?       @relation(fields: [lotId], references: [id], onDelete: SetNull)
+  logs           AuditLog[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([module, stage])
+  @@index([responsible])
+  @@index([pendingService])
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  invoiceNumber String
+  invoice       Invoice  @relation(fields: [invoiceNumber], references: [number], onDelete: Cascade)
+  action        String // IMPORT | MOVE | TRANSFER_REQUEST | ACCEPT | REFUSE | AUTO_TRANSFER | BALANCE_UPDATE | BRV | LOT
+  fromService   String?
+  toService     String?
+  fromStage     String?
+  toStage       String?
+  reason        String?
+  userName      String
+  durationMs    BigInt?
+  createdAt     DateTime @default(now())
+
+  @@index([invoiceNumber])
+}
+
+model Lot {
+  id        String    @id @default(cuid())
+  number    String    @unique
+  client    String
+  status    String    @default("ENVOYE") // ENVOYE | REGLE | IMPUTE
+  createdBy String
+  createdAt DateTime  @default(now())
+  paidAt    DateTime?
+  imputedAt DateTime?
+  invoices  Invoice[]
+}
+
+/// Règle SLA & capacité par service (ou par étape spécifique : SANS_DOC, ARCHIVE_DECHARGE, LOT_ENVOYE)
+model SlaRule {
+  key      String @id
+  label    String
+  kind     String // SERVICE | STAGE
+  slaHours Int
+  capacity Int
+}
+
+model PaymentMode {
+  code   String @id
+  label  String @default("")
+  module String // GMS | DIVERS
+}
+
+model ImportReport {
+  id         String   @id @default(cuid())
+  fileName   String
+  userName   String
+  totalRows  Int
+  added      Int
+  removed    Int
+  updated    Int
+  duplicates Int
+  gms        Int
+  divers     Int
+  errors     Int
+  removedAmount Decimal @db.Decimal(14, 3) @default(0)
+  createdAt  DateTime @default(now())
+}
