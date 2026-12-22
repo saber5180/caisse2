@@ -7,91 +7,188 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// Facture active (clé primaire = N° Facture Sage X3). Zéro historique : supprimée quand absente de l'import.
-model Invoice {
-  number         String     @id
-  date           DateTime
-  dueDate        DateTime?
-  clientCode     String     @default("")
-  clientName     String     @default("")
-  driver         String     @default("")
-  paymentMode    String     @default("")
-  amount         Decimal    @db.Decimal(14, 3)
-  balance        Decimal    @db.Decimal(14, 3)
-  brvAmount      Decimal?   @db.Decimal(14, 3)
-  module         String // DIVERS | GMS
-  stage          String // étape / catégorie actuelle
-  responsible    String // service responsable (chrono SLA)
-  pendingService String? // en attente d'acceptation par
-  pendingStage   String?
-  slaStart       DateTime   @default(now())
-  lotId          String?
-  lot            Lot?       @relation(fields: [lotId], references: [id], onDelete: SetNull)
-  logs           AuditLog[]
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+/// Comptes utilisateurs dédiés par département (Authentification sécurisée)
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  fullName     String
+  department   String // DISPATCH | FILING | COLLECTION | CLAIMS | PROCESSING | PAYMENT_PREP | POSTING | CONTROLLING
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  @@index([module, stage])
-  @@index([responsible])
-  @@index([pendingService])
+  @@index([department])
 }
 
-model AuditLog {
+/// Liste paramétrée des clients GMS (identifiés par CODE_CLIENT)
+model GmsCustomer {
+  code      String   @id
+  name      String
+  termDays  Int      @default(15)
+  createdAt DateTime @default(now())
+}
+
+/// Facture (Clé primaire stricte = NUM_FACTURE — unicité garantie, historique conservé)
+model Invoice {
+  number               String    @id // NUM_FACTURE (ex: FC2026-00458)
+  date                 DateTime // DATE_FACTURE
+  dueDate              DateTime? // DATE_ECHEANCE
+  clientCode           String    @default("") // CODE_CLIENT
+  clientName           String    @default("") // NOM_CLIENT
+  driverCode           String    @default("") // CODE_CHAUFFEUR
+  driverName           String    @default("") // NOM_CHAUFFEUR
+  amount               Decimal   @db.Decimal(14, 3) // MONTANT_TTC (Brut)
+  paymentMode          String    @default("") // MODE_REGLEMENT_PREVU (TRAITE, CHEQUE, ESPECES, VIREMENT)
+  physicalReturnStatus String    @default("RECU") // STATUT_RETOUR_PHYSIQUE (RECU | NON_RECU)
+  dechargeChecked      Boolean   @default(false) // DECHARGE (OUI / NON)
+  receptionChecked     Boolean   @default(false) // RECEPTION / BRV (OUI / NON)
+  remark               String    @default("") // REMARQUE
+
+  // Classification & Smart Routing
+  customerType  String  @default("MISC") // GMS | MISC
+  isTicketResto Boolean @default(false)
+  driverAlert   Boolean @default(false)
+  department    String // DISPATCH | FILING | COLLECTION | CLAIMS | PROCESSING | PAYMENT_PREP | POSTING | CASHIER_DONE
+  status        String  @default("IMPORTED") // IMPORTED | FILING_CHECK | ARCHIVED_HOLD | COLLECTION_FOLLOWUP | CLAIM_OPEN | PROCESSING_AUDIT | CONSOLIDATED | PAYMENT_SENT | POSTING_PENDING | PAID_SETTLED
+  deptEnteredAt DateTime @default(now())
+
+  // Suivi Recouvrement / Chauffeur
+  driverFollowUpNote String @default("")
+
+  // Module Réclamations (Step 4)
+  claimCode                 String? // CA | DP | M | RT | RV
+  claimLabel                String?
+  claimFormReceived         Boolean @default(false)
+  signedInvoiceCopyReceived Boolean @default(false)
+  claimResolutionNote       String  @default("")
+  claimClosedAt             DateTime?
+
+  // Module Traitement (Step 5)
+  brvAmount      Decimal? @db.Decimal(14, 3)
+  lineAuditDone  Boolean  @default(false)
+
+  // Dérogation Commerciale (Cross-Department)
+  waiverStatus     String    @default("NONE") // NONE | PENDING | APPROVED | REJECTED
+  waiverReason     String? // EXTENDED_TERM | SPECIAL_DISCOUNT | NO_STAMP_AUTH | OTHER_APPROVAL
+  waiverManager    String?
+  waiverDueDate    DateTime?
+  waiverAmount     Decimal?  @db.Decimal(14, 3)
+  waiverNote       String?
+  waiverRequestedBy String?
+  waiverApprovedBy  String?
+  waiverApprovedAt  DateTime?
+
+  // Préparation Règlement (Step 6) — Facture Consolidée & Relevé Général
+  statementId   String?
+  statement     ConsolidatedStatement? @relation(fields: [statementId], references: [id], onDelete: SetNull)
+  countdownStart DateTime? // Début compte à rebours 15j (ou dérogation)
+  countdownDays  Int       @default(15)
+
+  // Règlement, Retenue à la Source (RS), Avoir & Imputation Sage X3 (Step 7 ou Caisse Directe)
+  rsAmount              Decimal  @default(0) @db.Decimal(14, 3)
+  rsCertificateReceived Boolean  @default(false)
+  creditNoteNumber      String?
+  creditNoteAmount      Decimal  @default(0) @db.Decimal(14, 3)
+  netAmountReceived     Decimal? @db.Decimal(14, 3)
+  paymentInstrument     String? // ESPECES | CHEQUE | TRAITE | TICKET_RESTO | VIREMENT
+  paymentReference      String?
+  settledBy             String? // CASHIER | POSTING
+  settledAt             DateTime?
+
+  logs        AuditLog[]
+  attachments Attachment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([department, status])
+  @@index([customerType])
+  @@index([waiverStatus])
+  @@index([isTicketResto])
+  @@index([driverCode])
+}
+
+/// Facture Consolidée / Relevé Général (Step 5 -> Step 6 -> Step 7)
+model ConsolidatedStatement {
+  id          String    @id @default(cuid())
+  number      String    @unique // ex: CONS-2026-0001
+  clientCode  String
+  clientName  String
+  status      String    @default("CONSOLIDATED") // CONSOLIDATED | DISPATCHED | PAYMENT_COLLECTED | POSTED
+  createdBy   String
+  dispatchedAt DateTime?
+  dueDate     DateTime?
+  collectedAt DateTime?
+  postedAt    DateTime?
+  paymentRef  String?
+  paymentMode String? // TRAITE | CHEQUE | VIREMENT
+  issueNote   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  invoices    Invoice[]
+
+  @@index([status])
+  @@index([clientCode])
+}
+
+/// Pièces jointes directes (PDF / Photo de copies cachetées, BRV, fiches réclamation, attestations RS)
+model Attachment {
   id            String   @id @default(cuid())
   invoiceNumber String
   invoice       Invoice  @relation(fields: [invoiceNumber], references: [number], onDelete: Cascade)
-  action        String // IMPORT | MOVE | TRANSFER_REQUEST | ACCEPT | REFUSE | AUTO_TRANSFER | BALANCE_UPDATE | BRV | LOT
-  fromService   String?
-  toService     String?
-  fromStage     String?
-  toStage       String?
-  reason        String?
-  userName      String
-  durationMs    BigInt?
+  fileName      String
+  mimeType      String
+  sizeBytes     Int
+  category      String   @default("COPY") // COPY | BRV | CLAIM | RS_CERT | WAIVER | OTHER
+  dataUrl       String   @db.Text
+  uploadedBy    String
+  department    String
   createdAt     DateTime @default(now())
 
   @@index([invoiceNumber])
 }
 
-model Lot {
-  id        String    @id @default(cuid())
-  number    String    @unique
-  client    String
-  status    String    @default("ENVOYE") // ENVOYE | REGLE | IMPUTE
-  createdBy String
-  createdAt DateTime  @default(now())
-  paidAt    DateTime?
-  imputedAt DateTime?
-  invoices  Invoice[]
+/// Piste d'audit complète horodatée
+model AuditLog {
+  id            String   @id @default(cuid())
+  invoiceNumber String
+  invoice       Invoice  @relation(fields: [invoiceNumber], references: [number], onDelete: Cascade)
+  action        String
+  fromDept      String?
+  toDept        String?
+  fromStatus    String?
+  toStatus      String?
+  details       String?
+  userName      String
+  userDept      String   @default("")
+  createdAt     DateTime @default(now())
+
+  @@index([invoiceNumber])
+  @@index([createdAt])
 }
 
-/// Règle SLA & capacité par service (ou par étape spécifique : SANS_DOC, ARCHIVE_DECHARGE, LOT_ENVOYE)
+/// Règles de délai SLA & seuils de saturation par département
 model SlaRule {
   key      String @id
   label    String
-  kind     String // SERVICE | STAGE
-  slaHours Int
+  slaDays  Int
   capacity Int
 }
 
-model PaymentMode {
-  code   String @id
-  label  String @default("")
-  module String // GMS | DIVERS
-}
-
+/// Historique des imports Sage X3 (14 colonnes)
 model ImportReport {
-  id         String   @id @default(cuid())
-  fileName   String
-  userName   String
-  totalRows  Int
-  added      Int
-  removed    Int
-  updated    Int
-  duplicates Int
-  gms        Int
-  divers     Int
-  errors     Int
-  removedAmount Decimal @db.Decimal(14, 3) @default(0)
-  createdAt  DateTime @default(now())
+  id          String   @id @default(cuid())
+  fileName    String
+  userName    String
+  totalRows   Int
+  created     Int
+  updated     Int
+  routedClaims     Int @default(0)
+  routedTicketResto Int @default(0)
+  routedNonRecu    Int @default(0)
+  routedGms        Int @default(0)
+  routedMisc       Int @default(0)
+  errors      Int      @default(0)
+  createdAt   DateTime @default(now())
 }

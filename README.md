@@ -1,45 +1,34 @@
-# FactoTrack — Gestion & Contrôle des Factures Sage X3
+# FactoTrack V3 Final — Gestion & Contrôle des Factures Sage X3
 
-Next.js 15 (App Router, Server Actions) · PostgreSQL · Prisma · Tailwind CSS 4
+Next.js 15 (App Router, Server Actions) · PostgreSQL · Prisma · TanStack Table v8 · Recharts · Tailwind CSS 4
 
-Modules : **Clients Divers** (contrôle caisse, 7 colonnes), **GMS** (circuit 4 services + Dossiers Globaux), **Tour de Contrôle Controlling** (SLA, alertes rouges, saturation, audit, paramétrage).
+Architecture en **8 départements isolés**, **Double Workflow (GMS & Clients Divers)**, **Routage Intelligent 14 colonnes Sage X3**, **Dérogations Commerciales**, **Retenue à la Source (RS) / Avoirs**, **Pièces jointes directes**, **Bordereaux PDF** et **Tour de Contrôle 360° Controlling**.
+
+## Comptes par département (Seed démo — mot de passe : `facto2026`)
+
+| Étape | Département | Identifiant | Périmètre |
+|---|---|---|---|
+| 1 | Dispatch & Contrôle de Flux | `dispatch` | Import Sage X3 (14 col.), routage intelligent, dispatch en masse |
+| 2 | Suivi Classement | `classement` | GMS uniquement · 2 cases Décharge & Réception (BRV), archivage |
+| 3 | Recouvrement | `recouvrement` | GMS (écarts/non reçues), Clients Divers, onglet Ticket Resto, lien direct Caisse |
+| 4 | Réclamations | `reclamation` | Codes X3 (`CA`, `DP`, `M`, `RT`, `RV`), 2 cases obligatoires, avoirs, clôture |
+| 5 | Traitement | `traitement` | GMS · Audit ligne par ligne & montant (Facture vs BRV), Facture Consolidée |
+| 6 | Préparation Règlement | `prepa` | GMS · Relevé Général PDF/Excel, compte à rebours 15j, collecte Traite/Chèque |
+| 7 | Imputation Sage X3 | `imputation` | GMS · Lettrage Traite/Chèque, Brut / RS / Avoir / Net + Attestation RS → Soldée |
+| 8 | Controlling (360°) | `controlling` | Supervision 360°, approbation Dérogations Commerciales, admin GMS/Users/Backup |
 
 ## Démarrage
 
 ```bash
-# 1. PostgreSQL (exemple Docker)
-docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16
-
-# 2. Configurer .env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/sage_factures?schema=public"
-
-# 3. Installer, créer le schéma, données de démo
 npm install
 npm run db:push
 npm run db:seed
-
-# 4. Lancer
-npm run dev   # http://localhost:3000
+npm run dev
 ```
 
-Connexion : saisir un nom et choisir un service (chaque profil est redirigé vers son tableau de bord).
+## Variables d'environnement
 
-## Règles métier implémentées
+- `DATABASE_URL` : Chaîne de connexion PostgreSQL (local dans `.env`, cloud Neon/Supabase sur Vercel)
+- `SESSION_SECRET` *(optionnel)* : Clé HMAC pour la signature des cookies de session
 
-| Règle | Où |
-|---|---|
-| Import .xlsx/.xls/.csv, détection auto des colonnes | `app/actions.ts → importSage` |
-| Séparation GMS / Divers par mode de paiement (paramétrable) | idem + `/controlling/settings` |
-| Suppression des factures absentes du fichier (zéro historique) | idem |
-| Anti-doublon & MAJ automatique des soldes partiels | idem |
-| Double statut (étape + responsabilité), transfert avec Accepter / Refuser (motif obligatoire) | `moveInvoices`, `acceptInvoices`, `refuseInvoice` |
-| Chrono SLA reste chez l'émetteur jusqu'à acceptation | `lib/sla.ts` + `slaStart` |
-| Classement : Aucun doc → Recouvrement 3j · Décharge seule → Archive 5j · Décharge+BRV → Traitement | `InvoiceDrawer` |
-| Traitement : saisie BRV, écart auto en TND, routage Prépa / Commercial / Recouvrement | `saveBrv` |
-| Préparation : Dossier Global (N° de lot auto, 1 client), bordereau PDF/Excel, suivi 45j | `createLot`, `lib/exporters.ts` |
-| Imputation : acceptation du lot, confirmation d'imputation → clôture au prochain import | `confirmImputation` |
-| Alertes rouges imputées au service responsable, jauges de saturation, audit horodaté, bilan d'import | `/controlling` |
-
-> ⚠️ Rappel : importer un fichier remplace l'état — toute facture absente du fichier est considérée payée et supprimée. Le fichier `public/sample-sage-x3.csv` ne contient que 6 lignes : l'importer sur la base de démo supprimera les autres factures.
-
-Format monétaire : TND à 3 décimales (`1 250,000 TND`).
+Devise : **TND à 3 décimales (`#,##0.000`)**. Modèle d'import 14 colonnes disponible dans `public/sample-sage-x3.csv`.

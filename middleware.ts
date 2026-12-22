@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 export function middleware(req: NextRequest) {
-  const has = req.cookies.has("session");
+  const has = req.cookies.has("ft_session");
   const isLogin = req.nextUrl.pathname.startsWith("/login");
   if (!has && !isLogin) return NextResponse.redirect(new URL("/login", req.url));
   return NextResponse.next();

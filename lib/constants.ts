@@ -1,60 +1,191 @@
-export type ServiceKey =
-  | "CAISSE" | "CLASSEMENT" | "TRAITEMENT" | "PREPARATION" | "IMPUTATION"
-  | "RECOUVREMENT" | "COMMERCIAL" | "CONTROLLING";
+export type DeptKey =
+  | "DISPATCH"
+  | "FILING"
+  | "COLLECTION"
+  | "CLAIMS"
+  | "PROCESSING"
+  | "PAYMENT_PREP"
+  | "POSTING"
+  | "CONTROLLING";
 
-export const SERVICES: Record<ServiceKey, { label: string; short: string; home: string; desc: string }> = {
-  CAISSE: { label: "Caisse", short: "Caisse", home: "/divers", desc: "Import Sage X3, contrôle retour chauffeurs, dispatch Divers" },
-  CLASSEMENT: { label: "Service Classement", short: "Classement", home: "/gms", desc: "Contrôle documentaire GMS (Décharge / BRV)" },
-  TRAITEMENT: { label: "Traitement de Facture", short: "Traitement", home: "/gms", desc: "Comparaison Facture vs BRV, calcul d'écart" },
-  PREPARATION: { label: "Préparation Règlement", short: "Prépa", home: "/gms", desc: "Dossiers globaux (lots), bordereaux, suivi 45j" },
-  IMPUTATION: { label: "Imputation Sage X3", short: "Imputation", home: "/gms", desc: "Lettrage des lots réglés dans Sage X3" },
-  RECOUVREMENT: { label: "Recouvrement", short: "Recouvrement", home: "/gms", desc: "Documents manquants, BRV, refacturation chauffeurs" },
-  COMMERCIAL: { label: "Commercial", short: "Commercial", home: "/gms", desc: "Avoirs, dérogations, remises & ristournes" },
-  CONTROLLING: { label: "Controlling", short: "Controlling", home: "/controlling", desc: "Tour de contrôle 360°, SLA, alertes & paramétrage" },
+export const DEPARTMENTS: Record<
+  DeptKey,
+  { step: number; slug: string; label: string; short: string; scope: string; desc: string; home: string }
+> = {
+  DISPATCH: {
+    step: 1,
+    slug: "dispatch",
+    label: "1. Dispatch & Contrôle de Flux",
+    short: "Dispatch",
+    scope: "Rattaché au Controlling · Point d'entrée unique",
+    desc: "Import Excel Sage X3 (14 col.), routage intelligent automatique, dispatch manuel en masse",
+    home: "/dept/dispatch",
+  },
+  FILING: {
+    step: 2,
+    slug: "filing",
+    label: "2. Suivi Classement",
+    short: "Classement",
+    scope: "Circuit GMS uniquement · Parallèle au Recouvrement",
+    desc: "Vérification physique GMS : cases obligatoires Décharge (cachet) & Réception (BRV), archivage dossiers incomplets",
+    home: "/dept/filing",
+  },
+  COLLECTION: {
+    step: 3,
+    slug: "collection",
+    label: "3. Recouvrement",
+    short: "Recouvrement",
+    scope: "GMS (écarts / non reçues) & Clients Divers + Ticket Resto",
+    desc: "Suivi chauffeurs obligatoire, file Ticket Resto, régularisation GMS, lien direct Caisse pour Clients Divers",
+    home: "/dept/collection",
+  },
+  CLAIMS: {
+    step: 4,
+    slug: "claims",
+    label: "4. Réclamations",
+    short: "Réclamations",
+    scope: "Module Indépendant · GMS & Clients Divers",
+    desc: "Codes X3 (CA, DP, M, RT, RV), contrôle 2 pièces (Fiche + Facture cachetée), avoirs & clôture d'anomalie",
+    home: "/dept/claims",
+  },
+  PROCESSING: {
+    step: 5,
+    slug: "processing",
+    label: "5. Traitement",
+    short: "Traitement",
+    scope: "Circuit GMS · Audit & Consolidation",
+    desc: "Contrôle ligne par ligne et montant (Facture X3 vs BRV), alertes écarts, création Facture Consolidée",
+    home: "/dept/processing",
+  },
+  PAYMENT_PREP: {
+    step: 6,
+    slug: "payment-prep",
+    label: "6. Préparation Règlement",
+    short: "Prépa Règlement",
+    scope: "Circuit GMS · Relevé Général & Compte à rebours 15j",
+    desc: "Compilation dossier + Relevé Général PDF/Excel, compte à rebours 15j (ou dérogation), collecte Traite / Chèque",
+    home: "/dept/payment-prep",
+  },
+  POSTING: {
+    step: 7,
+    slug: "posting",
+    label: "7. Imputation Sage X3",
+    short: "Imputation X3",
+    scope: "Circuit GMS · Traites / Chèques & Retenue à la Source (RS)",
+    desc: "Lettrage GMS, saisie Brut / RS / Avoir / Net + attestation RS reçue → statut Payée / Soldée",
+    home: "/dept/posting",
+  },
+  CONTROLLING: {
+    step: 8,
+    slug: "controlling",
+    label: "8. Controlling (Tour de Contrôle)",
+    short: "Controlling",
+    scope: "Supervision Globale 360° · Tous départements",
+    desc: "Vue 360° GMS + Clients Divers + Caisse, validation Dérogations Commerciales, alertes & administration",
+    home: "/controlling",
+  },
 };
 
-export type StageDef = { label: string; module: "DIVERS" | "GMS"; service: ServiceKey; tone: string; hint?: string };
+export const DEPT_ORDER: DeptKey[] = [
+  "DISPATCH",
+  "FILING",
+  "COLLECTION",
+  "CLAIMS",
+  "PROCESSING",
+  "PAYMENT_PREP",
+  "POSTING",
+  "CONTROLLING",
+];
 
-export const STAGES: Record<string, StageDef> = {
-  // ---- Clients Divers
-  SHEET1: { label: "Sheet1 · Nouvelles", module: "DIVERS", service: "CAISSE", tone: "sky" },
-  ATTENTE: { label: "Tableau d'attente", module: "DIVERS", service: "CAISSE", tone: "slate", hint: "Vérification court terme" },
-  ALERTE: { label: "Alerte", module: "DIVERS", service: "CAISSE", tone: "rose", hint: "Urgent / retard critique" },
-  TICKET_RESTO: { label: "Ticket Resto", module: "DIVERS", service: "CAISSE", tone: "amber", hint: "Règlement par titres restaurant" },
-  DEROGATION: { label: "Dérogation Commerciale", module: "DIVERS", service: "COMMERCIAL", tone: "violet", hint: "Délai exceptionnel commercial" },
-  AVOIR: { label: "Avoir", module: "DIVERS", service: "COMMERCIAL", tone: "teal", hint: "Note de crédit / retour" },
-  FAUTE_CHAUFFEUR: { label: "Faute Chauffeur", module: "DIVERS", service: "RECOUVREMENT", tone: "orange", hint: "Manquant, écart de caisse" },
-  ANOMALIE: { label: "Anomalie", module: "DIVERS", service: "CAISSE", tone: "fuchsia", hint: "Erreur facturation / litige admin" },
-  // ---- GMS
-  CAISSE_GMS: { label: "Caisse GMS", module: "GMS", service: "CAISSE", tone: "sky" },
-  CLASSEMENT: { label: "Classement", module: "GMS", service: "CLASSEMENT", tone: "indigo" },
-  SANS_DOC: { label: "Sans document (3j)", module: "GMS", service: "RECOUVREMENT", tone: "rose" },
-  ARCHIVE_DECHARGE: { label: "Archive Décharge (5j)", module: "GMS", service: "RECOUVREMENT", tone: "orange" },
-  TRAITEMENT: { label: "Traitement", module: "GMS", service: "TRAITEMENT", tone: "violet" },
-  ECART_COMMERCIAL: { label: "Écart · Commercial", module: "GMS", service: "COMMERCIAL", tone: "fuchsia" },
-  ECART_RECOUVREMENT: { label: "Écart · Recouvrement", module: "GMS", service: "RECOUVREMENT", tone: "amber" },
-  PREPARATION: { label: "Préparation Règlement", module: "GMS", service: "PREPARATION", tone: "teal" },
-  LOT_ENVOYE: { label: "Attente siège (45j)", module: "GMS", service: "PREPARATION", tone: "cyan" },
-  IMPUTATION: { label: "Imputation Sage X3", module: "GMS", service: "IMPUTATION", tone: "emerald" },
-  IMPUTE: { label: "Imputée · clôture au prochain import", module: "GMS", service: "IMPUTATION", tone: "green" },
+export const SLUG_TO_DEPT: Record<string, DeptKey> = {
+  dispatch: "DISPATCH",
+  filing: "FILING",
+  collection: "COLLECTION",
+  claims: "CLAIMS",
+  processing: "PROCESSING",
+  "payment-prep": "PAYMENT_PREP",
+  posting: "POSTING",
 };
 
-export const DIVERS_COLUMNS = ["ATTENTE", "ALERTE", "TICKET_RESTO", "DEROGATION", "AVOIR", "FAUTE_CHAUFFEUR", "ANOMALIE"];
+export const STATUSES: Record<string, { label: string; tone: "blue" | "green" | "orange" | "red" | "purple" | "slate" }> = {
+  IMPORTED: { label: "Importée · À dispatcher", tone: "blue" },
+  FILING_CHECK: { label: "Contrôle Classement", tone: "blue" },
+  ARCHIVED_HOLD: { label: "Archivée (Incomplet)", tone: "orange" },
+  COLLECTION_FOLLOWUP: { label: "Suivi Recouvrement", tone: "orange" },
+  CLAIM_OPEN: { label: "Réclamation ouverte", tone: "red" },
+  PROCESSING_AUDIT: { label: "Audit Traitement", tone: "blue" },
+  CONSOLIDATED: { label: "Facture Consolidée", tone: "purple" },
+  PAYMENT_SENT: { label: "Relevé envoyé (15j)", tone: "purple" },
+  POSTING_PENDING: { label: "À imputer Sage X3", tone: "orange" },
+  PAID_SETTLED: { label: "Payée / Soldée", tone: "green" },
+};
 
-/** Étapes à transfert automatique (sans accusé de réception), chrono redémarre. */
-export const AUTO_STAGES = new Set(["SANS_DOC", "ARCHIVE_DECHARGE"]);
+export const CLAIM_CODES: Record<string, { code: string; label: string; en: string }> = {
+  CA: { code: "CA", label: "Confusion d'articles", en: "Item Confusion" },
+  DP: { code: "DP", label: "Différence de prix", en: "Price Difference" },
+  M: { code: "M", label: "Manque", en: "Shortage" },
+  RT: { code: "RT", label: "Retour", en: "Return" },
+  RV: { code: "RV", label: "Revente", en: "Resale" },
+};
 
-export const stagesOf = (module: "DIVERS" | "GMS") =>
-  Object.entries(STAGES).filter(([, s]) => s.module === module).map(([k]) => k);
+export const WAIVER_REASONS: Record<string, string> = {
+  EXTENDED_TERM: "Délai de paiement prolongé",
+  SPECIAL_DISCOUNT: "Remise / Ristourne spéciale accordée",
+  NO_STAMP_AUTH: "Livraison autorisée sans cachet",
+  OTHER_APPROVAL: "Autre accord direction",
+};
+
+export const WAIVER_ALLOWED_DEPTS = new Set<DeptKey>([
+  "DISPATCH",
+  "COLLECTION",
+  "PROCESSING",
+  "PAYMENT_PREP",
+  "CONTROLLING",
+]);
+
+export const PAYMENT_INSTRUMENTS = [
+  { value: "ESPECES", label: "Espèces" },
+  { value: "CHEQUE", label: "Chèque" },
+  { value: "TRAITE", label: "Traite (Effet)" },
+  { value: "TICKET_RESTO", label: "Ticket Resto" },
+  { value: "VIREMENT", label: "Virement" },
+];
+
+export const ATTACHMENT_CATEGORIES: Record<string, string> = {
+  COPY: "Copie facture cachetée",
+  BRV: "Bon de Réception (BRV)",
+  CLAIM: "Fiche de réclamation",
+  RS_CERT: "Attestation RS",
+  WAIVER: "Accord dérogation",
+  OTHER: "Autre justificatif",
+};
 
 export const ACTION_LABELS: Record<string, string> = {
-  IMPORT: "Import Sage X3",
-  MOVE: "Déplacement",
-  TRANSFER_REQUEST: "Transfert demandé",
-  ACCEPT: "Réception acceptée",
-  REFUSE: "Transfert refusé",
-  AUTO_TRANSFER: "Transfert automatique",
-  BALANCE_UPDATE: "Solde mis à jour (Sage X3)",
-  BRV: "Montant BRV saisi",
-  LOT: "Dossier global",
+  IMPORT_SAGE_X3: "Import Sage X3 (14 col.)",
+  IMPORT_UPDATE: "Mise à jour Import X3",
+  DISPATCH_MANUAL: "Dispatch manuel",
+  FILING_CHECKBOX: "Vérification Décharge / Réception",
+  FILING_ARCHIVE: "Archivage dossier incomplet",
+  TRANSFER: "Transfert inter-département",
+  DRIVER_FOLLOWUP: "Relance Chauffeur",
+  CLAIM_UPDATE: "Mise à jour Réclamation",
+  CLAIM_CLOSE: "Clôture d'anomalie",
+  PROCESSING_AUDIT: "Audit Facture vs BRV",
+  CONSOLIDATE: "Création Facture Consolidée",
+  STATEMENT_DISPATCH: "Envoi Relevé Général (15j)",
+  STATEMENT_ISSUE: "Incident signalé client",
+  PAYMENT_COLLECTED: "Encaissement Traite / Chèque",
+  POSTING_SAGE_X3: "Imputation Sage X3 (RS / Avoir)",
+  CASHIER_SETTLE: "Encaissement direct Caisse",
+  WAIVER_REQUEST: "Demande Dérogation Commerciale",
+  WAIVER_APPROVE: "Dérogation Approuvée (Controlling)",
+  WAIVER_REJECT: "Dérogation Refusée (Controlling)",
+  ATTACHMENT_ADD: "Pièce jointe ajoutée",
+  ATTACHMENT_DELETE: "Pièce jointe supprimée",
 };
+
+/** Détection insensible à la casse des mots-clés Ticket Resto (TR, MN, TK, TIKE RESTO, TICKET RESTO) */
+export function detectTicketResto(remark: string): boolean {
+  if (!remark) return false;
+  return /(?:^|[\s\-_,;/()[\]])(TR|MN|TK)(?:$|[\s\-_,;/()[\]])|TIKE\s*RESTO|TICKET\s*RESTO/i.test(remark);
+}

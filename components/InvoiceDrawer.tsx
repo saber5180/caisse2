@@ -1,241 +1,760 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import clsx from "clsx";
-import { X, ArrowRight, Check, Undo2, FileX2, FileCheck2, Files, Scale, Building2, HandCoins, History, User, Truck, CalendarDays, Hourglass } from "lucide-react";
+import {
+  X, Printer, Check, ShieldAlert, FileCheck2, Truck, Wallet, Paperclip, Trash2, Download,
+  History, ShieldCheck, AlertTriangle, ArrowRight, Archive, Send, Upload,
+} from "lucide-react";
 import type { InvoiceDTO } from "@/lib/data";
 import type { SessionUser } from "@/lib/auth";
-import { ACTION_LABELS, DIVERS_COLUMNS, STAGES } from "@/lib/constants";
-import { date, dateTime, duration, tnd, tndFull } from "@/lib/format";
-import { acceptInvoices, getAudit, moveInvoices, refuseInvoice, saveBrv, type AuditDTO } from "@/app/actions";
-import { SlaPill, StageBadge, TONES, svc } from "./ui";
+import {
+  ACTION_LABELS, ATTACHMENT_CATEGORIES, CLAIM_CODES, DEPARTMENTS, DEPT_ORDER,
+  PAYMENT_INSTRUMENTS, WAIVER_ALLOWED_DEPTS, WAIVER_REASONS, type DeptKey,
+} from "@/lib/constants";
+import { date, dateTime, tnd, tndFull } from "@/lib/format";
+import {
+  closeClaimAnomaly, collectionTransfer, decideCommercialWaiver, deleteAttachment,
+  filingAction, getInvoiceDetailExtras, manualDispatchInvoices, postInvoiceInSageX3,
+  reportStatementIssue, requestCommercialWaiver, saveDriverFollowUp, saveProcessingAudit,
+  settleMiscAtCashier, updateClaimDetails, updateFilingCheckboxes, uploadAttachment,
+  type InvoiceExtrasDTO,
+} from "@/app/actions";
+import { exportHandoverSlipPdf } from "@/lib/exporters";
+import { ClaimCodeBadge, CustomerBadge, DeptBadge, SlaPill, StatusBadge, WaiverBadge } from "./ui";
 import { useToast } from "./Toast";
 
 type R = { ok: boolean; message?: string; error?: string };
 
 export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO | null; user: SessionUser; onClose: () => void }) {
-  const [audit, setAudit] = useState<AuditDTO | null>(null);
+  const [extras, setExtras] = useState<InvoiceExtrasDTO | null>(null);
   const [pending, start] = useTransition();
-  const [refuse, setRefuse] = useState<string | null>(null);
-  const [brv, setBrv] = useState("");
+  const [tab, setTab] = useState<"actions" | "waiver" | "files" | "audit">("actions");
   const toast = useToast();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // Local interactive states initialized when inv changes
+  const [dispatchTarget, setDispatchTarget] = useState<DeptKey>("FILING");
+  const [driverNote, setDriverNote] = useState("");
+  const [markRecu, setMarkRecu] = useState(false);
+
+  // Cashier / Posting RS & Credit Note fields
+  const [instrument, setInstrument] = useState("ESPECES");
+  const [payRef, setPayRef] = useState("");
+  const [rsVal, setRsVal] = useState("0");
+  const [rsCert, setRsCert] = useState(false);
+  const [cnNum, setCnNum] = useState("");
+  const [cnAmt, setCnAmt] = useState("0");
+
+  // Claims fields
+  const [claimCode, setClaimCode] = useState("M");
+  const [claimForm, setClaimForm] = useState(false);
+  const [signedCopy, setSignedCopy] = useState(false);
+  const [claimNote, setClaimNote] = useState("");
+
+  // Processing fields
+  const [brv, setBrv] = useState("");
+  const [lineAudit, setLineAudit] = useState(false);
+  const [procNote, setProcNote] = useState("");
+
+  // Payment Prep issue report
+  const [issueTarget, setIssueTarget] = useState<"CLAIMS" | "COLLECTION" | "PROCESSING">("CLAIMS");
+  const [issueNote, setIssueNote] = useState("");
+
+  // Commercial Waiver fields
+  const [wReason, setWReason] = useState("EXTENDED_TERM");
+  const [wManager, setWManager] = useState("");
+  const [wDue, setWDue] = useState("");
+  const [wAmount, setWAmount] = useState("");
+  const [wNote, setWNote] = useState("");
+  const [wCtrlNote, setWCtrlNote] = useState("");
+
+  // Attachment category
+  const [attCat, setAttCat] = useState("COPY");
 
   useEffect(() => {
-    setAudit(null); setRefuse(null);
-    setBrv(inv?.brvAmount != null ? String(inv.brvAmount) : "");
-    if (inv) getAudit(inv.number).then(setAudit);
+    setExtras(null);
+    setTab("actions");
+    if (!inv) return;
+    setDriverNote(inv.driverFollowUpNote || "");
+    setMarkRecu(false);
+    setInstrument(inv.isTicketResto ? "TICKET_RESTO" : inv.paymentInstrument || inv.paymentMode || "ESPECES");
+    setPayRef(inv.paymentReference || "");
+    setRsVal(String(inv.rsAmount || 0));
+    setRsCert(inv.rsCertificateReceived);
+    setCnNum(inv.creditNoteNumber || "");
+    setCnAmt(String(inv.creditNoteAmount || 0));
+    setClaimCode(inv.claimCode || "M");
+    setClaimForm(inv.claimFormReceived);
+    setSignedCopy(inv.signedInvoiceCopyReceived);
+    setClaimNote(inv.claimResolutionNote || "");
+    setBrv(inv.brvAmount != null ? String(inv.brvAmount) : String(inv.amount));
+    setLineAudit(inv.lineAuditDone);
+    setProcNote("");
+    setIssueNote("");
+    setWReason(inv.waiverReason || "EXTENDED_TERM");
+    setWManager(inv.waiverManager || "");
+    setWDue(inv.waiverDueDate ? inv.waiverDueDate.slice(0, 10) : "");
+    setWAmount(inv.waiverAmount != null ? String(inv.waiverAmount) : "");
+    setWNote(inv.waiverNote || "");
+    setWCtrlNote("");
+    getInvoiceDetailExtras(inv.number).then(setExtras);
   }, [inv]);
 
   if (!inv) return null;
-  const ctrl = user.service === "CONTROLLING";
-  const canAct = (ctrl || user.service === inv.responsible) && !inv.pendingService;
-  const canAccept = !!inv.pendingService && (ctrl || user.service === inv.pendingService);
 
-  const run = (fn: () => Promise<R>, close = true) => start(async () => {
-    const r = await fn();
-    if (r.ok) { toast("success", r.message ?? "Enregistré"); if (close) onClose(); }
-    else toast("error", r.error ?? "Erreur");
-  });
-  const move = (to: string, reason?: string) => run(() => moveInvoices([inv.number], to, reason));
+  const isControlling = user.department === "CONTROLLING";
+  const canAct = inv.status !== "PAID_SETTLED" && (isControlling || user.department === inv.department);
+  const canRequestWaiver = inv.status !== "PAID_SETTLED" && WAIVER_ALLOWED_DEPTS.has(user.department);
+
+  const effectiveGross = inv.waiverStatus === "APPROVED" && inv.waiverAmount != null ? inv.waiverAmount : inv.amount;
+  const rsNum = Number(rsVal.replace(",", ".")) || 0;
+  const cnNumVal = Number(cnAmt.replace(",", ".")) || 0;
+  const computedNet = Math.max(0, Math.round((effectiveGross - rsNum - cnNumVal) * 1000) / 1000);
 
   const brvNum = Number(brv.replace(",", "."));
-  const ecart = brv !== "" && Number.isFinite(brvNum) ? Math.round((inv.amount - brvNum) * 1000) / 1000 : null;
+  const brvEcart = brv !== "" && Number.isFinite(brvNum) ? Math.round((effectiveGross - brvNum) * 1000) / 1000 : null;
 
-  const ActionBtn = ({ icon: Icon, title, sub, onClick, tone = "indigo" }: { icon: typeof Check; title: string; sub: string; onClick: () => void; tone?: string }) => (
-    <button disabled={pending} onClick={onClick}
-      className="group flex w-full items-center gap-3 rounded-xl bg-white p-3 text-left ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300 disabled:opacity-50">
-      <div className={clsx("grid size-10 shrink-0 place-items-center rounded-xl", TONES[tone].bg, TONES[tone].text)}><Icon className="size-5" /></div>
-      <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{title}</div><div className="text-xs text-slate-500">{sub}</div></div>
-      <ArrowRight className="size-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
-    </button>
-  );
+  const run = (fn: () => Promise<R>, closeAfter = false) =>
+    start(async () => {
+      const r = await fn();
+      if (r.ok) {
+        toast("success", r.message ?? "Enregistré");
+        if (closeAfter) onClose();
+        else getInvoiceDetailExtras(inv.number).then(setExtras);
+      } else {
+        toast("error", r.error ?? "Erreur");
+      }
+    });
 
-  let actions: React.ReactNode = null;
-  if (canAct) {
-    const s = inv.stage;
-    if (inv.module === "DIVERS") {
-      actions = (
-        <div className="grid grid-cols-2 gap-2">
-          {DIVERS_COLUMNS.filter((c) => c !== s).map((c) => {
-            const d = STAGES[c];
-            const external = d.service !== inv.responsible;
-            return (
-              <button key={c} disabled={pending} onClick={() => move(c)}
-                className={clsx("rounded-xl p-3 text-left ring-1 ring-inset transition hover:-translate-y-0.5 hover:shadow-sm", TONES[d.tone].bg, TONES[d.tone].ring)}>
-                <div className={clsx("text-sm font-semibold", TONES[d.tone].text)}>{d.label}</div>
-                <div className="text-[11px] text-slate-500">{external ? `→ ${svc(d.service)} (accusé réception)` : d.hint}</div>
-              </button>
-            );
-          })}
-        </div>
-      );
-    } else if (s === "CAISSE_GMS") {
-      actions = <ActionBtn icon={ArrowRight} title="Transférer au Classement" sub="Accusé de réception requis" onClick={() => move("CLASSEMENT")} />;
-    } else if (s === "CLASSEMENT") {
-      actions = (
-        <div className="space-y-2">
-          <ActionBtn tone="rose" icon={FileX2} title="Aucun document" sub="Transfert auto → Recouvrement · chrono 3 jours" onClick={() => move("SANS_DOC", "Ni décharge, ni réception")} />
-          <ActionBtn tone="orange" icon={Files} title="Décharge seule (sans BRV)" sub="Archive → Recouvrement · chrono 5 jours" onClick={() => move("ARCHIVE_DECHARGE", "Décharge sans BRV")} />
-          <ActionBtn tone="emerald" icon={FileCheck2} title="Décharge + BRV · dossier complet" sub="Tri auto & envoi au Traitement de Facture" onClick={() => move("TRAITEMENT", "Dossier complet")} />
-        </div>
-      );
-    } else if (s === "SANS_DOC" || s === "ARCHIVE_DECHARGE") {
-      actions = <ActionBtn tone="emerald" icon={FileCheck2} title={s === "SANS_DOC" ? "Documents récupérés" : "BRV récupéré"} sub="Retour au Service Classement" onClick={() => move("CLASSEMENT", "Documents récupérés au magasin")} />;
-    } else if (s === "TRAITEMENT") {
-      actions = (
-        <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <div className="text-xs font-medium text-slate-500">Montant Facture TTC</div>
-              <div className="mt-1 rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold ring-1 ring-slate-200 num">{tnd(inv.amount)}</div>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500">Montant BRV validé</label>
-              <input autoFocus value={brv} onChange={(e) => setBrv(e.target.value)} inputMode="decimal" placeholder="0,000" className="input mt-1 font-semibold num" />
-            </div>
-          </div>
-          {ecart != null && (
-            <div className={clsx("mt-3 flex items-center justify-between rounded-xl px-4 py-3 animate-in", ecart === 0 ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900")}>
-              <span className="flex items-center gap-2 text-sm font-medium"><Scale className="size-4" />Écart calculé</span>
-              <span className="text-lg font-bold num">{tndFull(ecart)}</span>
-            </div>
-          )}
-          <div className="mt-3 space-y-2">
-            {ecart === 0 && <button disabled={pending} className="btn-success w-full" onClick={() => run(() => saveBrv(inv.number, brvNum))}><Check className="size-4" />Conforme → Préparation Règlement</button>}
-            {ecart != null && ecart !== 0 && (
-              <div className="grid grid-cols-2 gap-2">
-                <button disabled={pending} className="btn-ghost" onClick={() => run(() => saveBrv(inv.number, brvNum, "COMMERCIAL"))}><Building2 className="size-4 text-fuchsia-600" />Commercial<span className="text-[10px] font-normal text-slate-400">remise/avoir</span></button>
-                <button disabled={pending} className="btn-ghost" onClick={() => run(() => saveBrv(inv.number, brvNum, "RECOUVREMENT"))}><HandCoins className="size-4 text-amber-600" />Recouvrement<span className="text-[10px] font-normal text-slate-400">manquant</span></button>
-              </div>
-            )}
-          </div>
-        </div>
-      );
-    } else if (s === "ECART_COMMERCIAL" || s === "ECART_RECOUVREMENT") {
-      actions = (
-        <div className="space-y-2">
-          <ActionBtn tone="emerald" icon={Check} title="Écart régularisé" sub={s === "ECART_COMMERCIAL" ? "Avoir émis → Préparation Règlement" : "Refacturé au chauffeur → Préparation Règlement"} onClick={() => move("PREPARATION", "Écart régularisé")} />
-          <ActionBtn tone="violet" icon={Undo2} title="Renvoyer au Traitement" sub="Nouveau contrôle Facture vs BRV" onClick={() => move("TRAITEMENT", "Re-contrôle demandé")} />
-        </div>
-      );
-    } else if (s === "PREPARATION") {
-      actions = <p className="rounded-xl bg-teal-50 p-3 text-sm text-teal-800">Sélectionnez cette facture dans la liste avec d'autres factures <b>{inv.clientName}</b> puis cliquez « Créer un Dossier Global ».</p>;
-    } else if (s === "LOT_ENVOYE" || s === "IMPUTATION") {
-      actions = <p className="rounded-xl bg-cyan-50 p-3 text-sm text-cyan-800">Cette facture est gérée via son Dossier Global <b>{inv.lotNumber}</b> (panneau « Dossiers Globaux »).</p>;
-    }
-  }
+  const handleUpload = (file: File | null) => {
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("invoiceNumber", inv.number);
+    fd.append("category", attCat);
+    fd.append("file", file);
+    run(() => uploadAttachment(fd), false);
+  };
 
   return (
     <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-[2px]" onClick={onClose} />
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-xl animate-slide flex-col bg-white shadow-2xl">
-        <div className="border-b border-slate-100 p-6">
-          <div className="flex items-start justify-between">
+      <div className="absolute inset-0 bg-slate-950/35" onClick={onClose} />
+      <aside className="absolute right-0 top-0 flex h-full w-full max-w-2xl animate-slide flex-col border-l border-slate-200 bg-white shadow-2xl">
+        {/* Header */}
+        <div className="border-b border-slate-200 bg-[#F8FAFC] px-6 py-4">
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">{inv.module === "GMS" ? "Facture GMS" : "Facture Client Divers"}</div>
-              <h3 className="mt-1 font-mono text-xl font-bold">{inv.number}</h3>
-            </div>
-            <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"><X className="size-5" /></button>
-          </div>
-          <div className="mt-4 flex items-end justify-between">
-            <div>
-              <div className="text-3xl font-bold tracking-tight num">{tnd(inv.balance)} <span className="text-base font-semibold text-slate-400">TND</span></div>
-              {inv.balance < inv.amount && <div className="text-xs text-amber-700">Paiement partiel · facture initiale {tndFull(inv.amount)}</div>}
-            </div>
-            <SlaPill sla={inv.sla} pending={!!inv.pendingService} />
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-slate-50 p-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Étape actuelle</div>
-              <div className="mt-1.5"><StageBadge stage={inv.stage} /></div>
-            </div>
-            <div className={clsx("rounded-xl p-3", inv.pendingService ? "bg-amber-50" : "bg-slate-50")}>
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Responsabilité</div>
-              <div className="mt-1.5 text-sm font-semibold">
-                {inv.pendingService
-                  ? <span className="flex items-center gap-1.5 text-amber-800"><Hourglass className="size-3.5" />En attente d'acceptation par {svc(inv.pendingService)}</span>
-                  : <>En cours chez {svc(inv.responsible)}</>}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <CustomerBadge type={inv.customerType} isTicketResto={inv.isTicketResto} />
+                <DeptBadge dept={inv.department} />
+                <StatusBadge status={inv.status} />
+                <WaiverBadge status={inv.waiverStatus} />
+                <ClaimCodeBadge code={inv.claimCode} label={inv.claimLabel} />
+              </div>
+              <h3 className="mt-2 font-mono text-xl font-bold text-slate-950">{inv.number}</h3>
+              <div className="text-[12.5px] text-slate-600">
+                <b>{inv.clientName}</b> ({inv.clientCode}) · Chauffeur : <b>{inv.driverName || "—"}</b> {inv.driverCode && `(${inv.driverCode})`}
               </div>
             </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => exportHandoverSlipPdf([inv], DEPARTMENTS[user.department].short, inv.department === "CASHIER_DONE" ? "Caisse" : DEPARTMENTS[inv.department as DeptKey]?.short ?? inv.department, user.fullName)}
+                className="btn-ghost px-2.5 py-1.5 text-xs"
+                title="Imprimer Bordereau de Passation PDF"
+              >
+                <Printer className="size-3.5 text-[#1E3A8A]" />Bordereau
+              </button>
+              <button onClick={onClose} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-900">
+                <X className="size-5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-4 border-t border-slate-200/80 pt-3">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Montant TTC</div>
+              <div className="text-2xl font-bold tracking-tight text-slate-950 num">
+                {tnd(inv.amount)} <span className="text-sm font-medium text-slate-400">TND</span>
+              </div>
+              {inv.waiverStatus === "APPROVED" && inv.waiverAmount != null && (
+                <div className="text-xs font-semibold text-purple-700">Montant dérogation approuvé : {tndFull(inv.waiverAmount)}</div>
+              )}
+            </div>
+            <div className="text-right text-xs text-slate-600 num">
+              <div>Facture : <b>{date(inv.date)}</b> · Éch. : <b>{date(inv.waiverStatus === "APPROVED" && inv.waiverDueDate ? inv.waiverDueDate : inv.dueDate)}</b></div>
+              <div className="mt-1 flex justify-end"><SlaPill sla={inv.sla} /></div>
+            </div>
+          </div>
+
+          {/* Drawer Tabs */}
+          <div className="mt-3 flex gap-1 border-t border-slate-200/80 pt-3">
+            {[
+              { k: "actions", label: "Traitement & Actions" },
+              { k: "waiver", label: inv.waiverStatus !== "NONE" ? "Dérogation ●" : "Dérogation Comm." },
+              { k: "files", label: `Pièces jointes (${extras?.attachments.length ?? inv.attachmentCount})` },
+              { k: "audit", label: `Audit (${extras?.logs.length ?? "…"})` },
+            ].map((t) => (
+              <button
+                key={t.k}
+                onClick={() => setTab(t.k as typeof tab)}
+                className={clsx(
+                  "rounded-md px-3 py-1.5 text-xs font-semibold transition",
+                  tab === t.k ? "bg-[#1E3A8A] text-white" : "text-slate-600 hover:bg-slate-200/70"
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="scroll-thin flex-1 space-y-6 overflow-y-auto p-6">
-          <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            {[
-              [User, "Client", `${inv.clientName} · ${inv.clientCode}`],
-              [Truck, "Chauffeur", inv.driver || "—"],
-              [CalendarDays, "Date / Échéance", `${date(inv.date)} → ${date(inv.dueDate)}`],
-              [Scale, "Mode de paiement", inv.paymentMode],
-              ...(inv.brvAmount != null ? [[FileCheck2, "Montant BRV", tndFull(inv.brvAmount)]] : []),
-              ...(inv.lotNumber ? [[Files, "Dossier Global", inv.lotNumber]] : []),
-            ].map(([Icon, l, v]) => {
-              const I = Icon as typeof User;
-              return (
-                <div key={l as string} className="flex gap-2.5">
-                  <I className="mt-0.5 size-4 text-slate-400" />
-                  <div><div className="text-xs text-slate-500">{l as string}</div><div className="font-medium">{v as string}</div></div>
-                </div>
-              );
-            })}
-          </div>
-
-          {canAccept && (
-            <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 p-4 ring-1 ring-amber-200 animate-in">
-              <div className="text-sm font-semibold text-amber-900">Transfert de {svc(inv.responsible)} → {STAGES[inv.pendingStage!]?.label}</div>
-              <p className="mt-0.5 text-xs text-amber-800">Tant que vous n'acceptez pas, la responsabilité et le chrono SLA restent chez {svc(inv.responsible)}.</p>
-              {refuse === null ? (
-                <div className="mt-3 flex gap-2">
-                  <button disabled={pending} className="btn-success flex-1" onClick={() => run(() => acceptInvoices([inv.number]))}><Check className="size-4" />Accepter</button>
-                  <button disabled={pending} className="btn-ghost flex-1" onClick={() => setRefuse("")}><Undo2 className="size-4" />Refuser / Renvoyer</button>
-                </div>
-              ) : (
-                <div className="mt-3 space-y-2">
-                  <textarea autoFocus value={refuse} onChange={(e) => setRefuse(e.target.value)} placeholder="Motif du refus (obligatoire)…" className="input min-h-20" />
-                  <div className="flex gap-2">
-                    <button className="btn-ghost" onClick={() => setRefuse(null)}>Annuler</button>
-                    <button disabled={pending || !refuse.trim()} className="btn-danger flex-1" onClick={() => run(() => refuseInvoice(inv.number, refuse))}>Confirmer le refus</button>
+        {/* Body */}
+        <div className="scroll-thin flex-1 overflow-y-auto p-6 space-y-5">
+          {/* TAB 1: DEPARTMENT ACTIONS */}
+          {tab === "actions" && (
+            <>
+              {/* Metadata summary */}
+              <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-xs sm:grid-cols-4">
+                <div><div className="text-slate-400">Mode prévu</div><div className="font-semibold text-slate-900">{inv.paymentMode || "—"}</div></div>
+                <div>
+                  <div className="text-slate-400">Retour physique</div>
+                  <div className={clsx("font-semibold", inv.physicalReturnStatus === "NON_RECU" ? "text-rose-700" : "text-emerald-700")}>
+                    {inv.physicalReturnStatus}
                   </div>
+                </div>
+                <div><div className="text-slate-400">Décharge (cachet)</div><div className="font-semibold">{inv.dechargeChecked ? "OUI ✓" : "NON ✗"}</div></div>
+                <div><div className="text-slate-400">Réception (BRV)</div><div className="font-semibold">{inv.receptionChecked ? "OUI ✓" : "NON ✗"}</div></div>
+                {inv.remark && <div className="col-span-2 sm:col-span-4 border-t border-slate-200/70 pt-2"><span className="text-slate-400">Remarque X3 : </span><span className="font-medium text-slate-800">{inv.remark}</span></div>}
+              </div>
+
+              {/* Controlling Pending Waiver Banner right at top */}
+              {isControlling && inv.waiverStatus === "PENDING" && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
+                    <AlertTriangle className="size-4" />Dérogation Commerciale en attente d&apos;approbation
+                  </div>
+                  <div className="mt-1 text-xs text-amber-900">
+                    <b>{WAIVER_REASONS[inv.waiverReason ?? ""] ?? inv.waiverReason}</b> · Accord : <b>{inv.waiverManager}</b>
+                    {inv.waiverDueDate && <> · Nouvelle échéance : <b>{date(inv.waiverDueDate)}</b></>}
+                    {inv.waiverAmount != null && <> · Montant : <b>{tndFull(inv.waiverAmount)}</b></>}
+                  </div>
+                  {inv.waiverNote && <div className="mt-1 text-xs italic text-amber-800">« {inv.waiverNote} »</div>}
+                  <div className="mt-3 flex gap-2">
+                    <button disabled={pending} onClick={() => run(() => decideCommercialWaiver(inv.number, "APPROVED"))} className="btn-success flex-1 text-xs"><Check className="size-3.5" />Approuver (débloquer)</button>
+                    <button disabled={pending} onClick={() => run(() => decideCommercialWaiver(inv.number, "REJECTED"))} className="btn-danger flex-1 text-xs"><X className="size-3.5" />Refuser</button>
+                  </div>
+                </div>
+              )}
+
+              {/* Settled banner */}
+              {inv.status === "PAID_SETTLED" && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+                  <div className="text-sm font-bold text-emerald-800">Facture Payée / Soldée</div>
+                  <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    <div>Encaissée via : <b>{inv.settledBy === "CASHIER" ? "Caisse Directe" : "Imputation Sage X3"}</b></div>
+                    <div>Instrument : <b>{inv.paymentInstrument || "—"}</b></div>
+                    <div>Réf : <b>{inv.paymentReference || "—"}</b></div>
+                    <div>RS : <b className="num">{tndFull(inv.rsAmount)}</b> ({inv.rsCertificateReceived ? "Attest. reçue" : "Sans attest."})</div>
+                    <div>Avoir : <b className="num">{tndFull(inv.creditNoteAmount)}</b> {inv.creditNoteNumber && `(${inv.creditNoteNumber})`}</div>
+                    <div>Net reçu : <b className="num text-emerald-800">{tndFull(inv.netAmountReceived)}</b></div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 1: DISPATCH */}
+              {canAct && (inv.department === "DISPATCH" || isControlling) && (
+                <section className="rounded-lg border border-slate-200 p-4 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">Dispatch manuel / Intervention Controlling</h4>
+                  <div className="flex gap-2">
+                    <select value={dispatchTarget} onChange={(e) => setDispatchTarget(e.target.value as DeptKey)} className="input flex-1">
+                      {DEPT_ORDER.filter((k) => k !== "CONTROLLING").map((k) => (
+                        <option key={k} value={k}>{DEPARTMENTS[k].label}</option>
+                      ))}
+                    </select>
+                    <button disabled={pending} onClick={() => run(() => manualDispatchInvoices([inv.number], dispatchTarget), true)} className="btn-primary">
+                      Transférer <ArrowRight className="size-3.5" />
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {/* STEP 2: FILING FOLLOW-UP (GMS ONLY) */}
+              {canAct && inv.department === "FILING" && (
+                <section className="rounded-lg border border-blue-200 bg-blue-50/30 p-4 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">2. Suivi Classement (Vérification Physique GMS)</h4>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-3">
+                      <input type="checkbox" checked={inv.dechargeChecked} disabled={pending}
+                        onChange={(e) => run(() => updateFilingCheckboxes(inv.number, e.target.checked, inv.receptionChecked))}
+                        className="size-4 accent-[#1E3A8A]" />
+                      <div>
+                        <div className="text-xs font-semibold text-slate-900">Décharge (Cachet magasin)</div>
+                        <div className="text-[11px] text-slate-500">Décocher si cachet absent</div>
+                      </div>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-3">
+                      <input type="checkbox" checked={inv.receptionChecked} disabled={pending}
+                        onChange={(e) => run(() => updateFilingCheckboxes(inv.number, inv.dechargeChecked, e.target.checked))}
+                        className="size-4 accent-[#1E3A8A]" />
+                      <div>
+                        <div className="text-xs font-semibold text-slate-900">Réception (BRV)</div>
+                        <div className="text-[11px] text-slate-500">Bon de Réception Valorisé</div>
+                      </div>
+                    </label>
+                  </div>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button disabled={pending || (!inv.dechargeChecked || !inv.receptionChecked) && !(inv.waiverStatus === "APPROVED" && inv.waiverReason === "NO_STAMP_AUTH")}
+                      onClick={() => run(() => filingAction(inv.number, "TO_PROCESSING"), true)}
+                      className="btn-success flex-1 text-xs">
+                      <FileCheck2 className="size-3.5" />Dossier complet → Traitement (Étape 5)
+                    </button>
+                    <button disabled={pending} onClick={() => run(() => filingAction(inv.number, "TO_COLLECTION"), true)} className="btn-warning text-xs">
+                      <Truck className="size-3.5" />Bascule → Recouvrement
+                    </button>
+                    <button disabled={pending} onClick={() => run(() => filingAction(inv.number, "ARCHIVE_HOLD"))} className="btn-ghost text-xs">
+                      <Archive className="size-3.5" />Archiver en attente
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {/* STEP 3: COLLECTION (GMS discrepancies + Misc Customers + Ticket Resto + Direct Cashier) */}
+              {canAct && inv.department === "COLLECTION" && (
+                <div className="space-y-4">
+                  {/* Mandatory Driver Follow-up */}
+                  <section className="rounded-lg border border-amber-200 bg-amber-50/40 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
+                        <Truck className="size-3.5" />Suivi Chauffeur obligatoire : {inv.driverName || "Non assigné"} {inv.driverCode && `(${inv.driverCode})`}
+                      </h4>
+                      {inv.driverAlert && <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">ALERTE NON_RECU</span>}
+                    </div>
+                    <textarea value={driverNote} onChange={(e) => setDriverNote(e.target.value)} placeholder="Compte-rendu d'appel chauffeur, date de régularisation promise…" className="input min-h-16" />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {inv.physicalReturnStatus === "NON_RECU" && (
+                        <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                          <input type="checkbox" checked={markRecu} onChange={(e) => setMarkRecu(e.target.checked)} className="size-3.5 accent-[#1E3A8A]" />
+                          Marquer la copie physique comme REÇUE
+                        </label>
+                      )}
+                      <button disabled={pending || !driverNote.trim()} onClick={() => run(() => saveDriverFollowUp(inv.number, driverNote, markRecu))} className="btn-primary ml-auto text-xs">
+                        Enregistrer la relance
+                      </button>
+                    </div>
+                  </section>
+
+                  {/* Routing actions */}
+                  {inv.customerType === "GMS" ? (
+                    <section className="rounded-lg border border-slate-200 p-4 space-y-2.5">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Régularisation GMS</h4>
+                      <div className="flex flex-wrap gap-2">
+                        <button disabled={pending} onClick={() => run(() => collectionTransfer(inv.number, "FILING"), true)} className="btn-primary flex-1 text-xs">
+                          Régularisée → Suivi Classement
+                        </button>
+                        <button disabled={pending} onClick={() => run(() => collectionTransfer(inv.number, "PROCESSING"), true)} className="btn-success flex-1 text-xs">
+                          Complète → Traitement (Étape 5)
+                        </button>
+                      </div>
+                    </section>
+                  ) : (
+                    /* DIRECT LINK TO CASHIER (NO STEP 7!) */
+                    <section className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+                      <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
+                        <Wallet className="size-3.5" />Lien Direct Caisse (Client Divers · Sans Étape 7)
+                      </h4>
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-600">Mode d&apos;encaissement</label>
+                          <select value={instrument} onChange={(e) => setInstrument(e.target.value)} className="input mt-1">
+                            {PAYMENT_INSTRUMENTS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-600">Réf. Chèque / Bordereau</label>
+                          <input value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="ex. CHQ-4412" className="input mt-1" />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-600">Retenue Source (RS)</label>
+                          <input value={rsVal} onChange={(e) => setRsVal(e.target.value)} className="input mt-1 num" />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-600">N° Avoir (optionnel)</label>
+                          <input value={cnNum} onChange={(e) => setCnNum(e.target.value)} placeholder="AV2026-…" className="input mt-1" />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-600">Montant Avoir (TND)</label>
+                          <input value={cnAmt} onChange={(e) => setCnAmt(e.target.value)} className="input mt-1 num" />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-600">Net Encaissé (TND)</label>
+                          <div className="mt-1 rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-bold text-emerald-800 num">{tnd(computedNet)}</div>
+                        </div>
+                      </div>
+                      <label className="flex items-center gap-2 text-xs text-slate-700">
+                        <input type="checkbox" checked={rsCert} onChange={(e) => setRsCert(e.target.checked)} className="size-3.5 accent-[#1E3A8A]" />
+                        Attestation de Retenue à la Source (RS) reçue
+                      </label>
+                      <button
+                        disabled={pending}
+                        onClick={() => run(() => settleMiscAtCashier(inv.number, {
+                          paymentInstrument: instrument, paymentReference: payRef, rsAmount: rsNum,
+                          rsCertificateReceived: rsCert, creditNoteNumber: cnNum, creditNoteAmount: cnNumVal, netAmountReceived: computedNet,
+                        }), true)}
+                        className="btn-success w-full text-xs"
+                      >
+                        <Check className="size-3.5" />Valider l&apos;encaissement Caisse → Statut Payée / Soldée
+                      </button>
+                    </section>
+                  )}
+
+                  {/* Send to Claims */}
+                  <section className="rounded-lg border border-slate-200 p-3.5 flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-slate-700">Litige marchandise / prix ?</span>
+                    <select value={claimCode} onChange={(e) => setClaimCode(e.target.value)} className="input w-48">
+                      {Object.values(CLAIM_CODES).map((c) => <option key={c.code} value={c.code}>{c.code} — {c.label}</option>)}
+                    </select>
+                    <button disabled={pending} onClick={() => run(() => collectionTransfer(inv.number, "CLAIMS", claimCode), true)} className="btn-danger ml-auto text-xs">
+                      <ShieldAlert className="size-3.5" />Transférer aux Réclamations
+                    </button>
+                  </section>
+                </div>
+              )}
+
+              {/* STEP 4: CLAIMS DEPARTMENT */}
+              {canAct && inv.department === "CLAIMS" && (
+                <section className="rounded-lg border border-rose-200 bg-rose-50/30 p-4 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-rose-900">4. Traitement Réclamation (Codes Sage X3)</h4>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-2.5">
+                      <input type="checkbox" checked={claimForm} onChange={(e) => setClaimForm(e.target.checked)} className="size-4 accent-[#1E3A8A]" />
+                      <span className="text-xs font-semibold">1. Fiche de réclamation reçue *</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-2.5">
+                      <input type="checkbox" checked={signedCopy} onChange={(e) => setSignedCopy(e.target.checked)} className="size-4 accent-[#1E3A8A]" />
+                      <span className="text-xs font-semibold">2. Copie facture signée &amp; cachetée *</span>
+                    </label>
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-600">Code Sage X3</label>
+                      <select value={claimCode} onChange={(e) => setClaimCode(e.target.value)} className="input mt-1">
+                        {Object.values(CLAIM_CODES).map((c) => <option key={c.code} value={c.code}>{c.code} — {c.label}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-600">N° Avoir Sage X3</label>
+                      <input value={cnNum} onChange={(e) => setCnNum(e.target.value)} placeholder="AV2026-…" className="input mt-1" />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-600">Montant Avoir (TND)</label>
+                      <input value={cnAmt} onChange={(e) => setCnAmt(e.target.value)} className="input mt-1 num" />
+                    </div>
+                  </div>
+                  <textarea value={claimNote} onChange={(e) => setClaimNote(e.target.value)} placeholder="Note de résolution / détail de l'avoir…" className="input min-h-14" />
+                  <div className="flex flex-wrap gap-2">
+                    <button disabled={pending} onClick={() => run(() => updateClaimDetails(inv.number, {
+                      claimCode, claimFormReceived: claimForm, signedInvoiceCopyReceived: signedCopy,
+                      creditNoteNumber: cnNum, creditNoteAmount: cnNumVal, claimResolutionNote: claimNote,
+                    }))} className="btn-ghost text-xs">
+                      Enregistrer le dossier
+                    </button>
+                    {inv.customerType === "GMS" ? (
+                      <>
+                        <button disabled={pending || !inv.claimFormReceived || !inv.signedInvoiceCopyReceived}
+                          onClick={() => run(() => closeClaimAnomaly(inv.number, "PROCESSING"), true)}
+                          className="btn-success flex-1 text-xs">
+                          Clôturer l&apos;anomalie → Traitement
+                        </button>
+                        <button disabled={pending || !inv.claimFormReceived || !inv.signedInvoiceCopyReceived}
+                          onClick={() => run(() => closeClaimAnomaly(inv.number, "PAYMENT_PREP"), true)}
+                          className="btn-primary text-xs">
+                          Clôturer → Prépa Règlement
+                        </button>
+                      </>
+                    ) : (
+                      <button disabled={pending || !inv.claimFormReceived || !inv.signedInvoiceCopyReceived}
+                        onClick={() => run(() => closeClaimAnomaly(inv.number, "CASHIER"), true)}
+                        className="btn-success flex-1 text-xs">
+                        Clôturer l&apos;anomalie → Caisse Directe
+                      </button>
+                    )}
+                  </div>
+                  {(!inv.claimFormReceived || !inv.signedInvoiceCopyReceived) && (
+                    <p className="text-[11px] text-rose-700">Enregistrez d&apos;abord les 2 cases obligatoires cochées pour activer la clôture.</p>
+                  )}
+                </section>
+              )}
+
+              {/* STEP 5: PROCESSING (GMS Audit Facture vs BRV) */}
+              {canAct && inv.department === "PROCESSING" && (
+                <section className="rounded-lg border border-blue-200 bg-blue-50/30 p-4 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">5. Audit Ligne par Ligne &amp; Montant (Facture X3 vs BRV)</h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <div className="text-[11px] font-medium text-slate-500">Montant Référence (TTC / Dérog.)</div>
+                      <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold num">{tnd(effectiveGross)} TND</div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-600">Montant BRV Validé (TND)</label>
+                      <input value={brv} onChange={(e) => setBrv(e.target.value)} className="input mt-1 font-semibold num" />
+                    </div>
+                  </div>
+                  {brvEcart != null && (
+                    <div className={clsx("flex items-center justify-between rounded-md border px-3 py-2 text-xs font-semibold",
+                      brvEcart === 0 ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800")}>
+                      <span>Écart calculé (Facture − BRV)</span>
+                      <span className="text-sm num">{tndFull(brvEcart)}</span>
+                    </div>
+                  )}
+                  <label className="flex items-center gap-2 text-xs font-medium text-slate-800">
+                    <input type="checkbox" checked={lineAudit} onChange={(e) => setLineAudit(e.target.checked)} className="size-4 accent-[#1E3A8A]" />
+                    Audit ligne par ligne validé (prête pour Facture Consolidée)
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <button disabled={pending} onClick={() => run(() => saveProcessingAudit(inv.number, brvNum, lineAudit))} className="btn-primary text-xs">
+                      <Check className="size-3.5" />Enregistrer l&apos;audit
+                    </button>
+                    {brvEcart != null && brvEcart !== 0 && (
+                      <>
+                        <button disabled={pending} onClick={() => run(() => saveProcessingAudit(inv.number, brvNum, false, "CLAIMS", "DP", procNote), true)} className="btn-danger text-xs">
+                          Écart → Réclamations
+                        </button>
+                        <button disabled={pending} onClick={() => run(() => saveProcessingAudit(inv.number, brvNum, false, "COLLECTION", undefined, procNote), true)} className="btn-warning text-xs">
+                          Écart → Recouvrement
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500">Pour consolider : sélectionnez plusieurs factures validées du même client GMS dans le tableau et cliquez « Créer Facture Consolidée ».</p>
+                </section>
+              )}
+
+              {/* STEP 6: PAYMENT PREPARATION — Report customer issue */}
+              {canAct && inv.department === "PAYMENT_PREP" && (
+                <section className="rounded-lg border border-purple-200 bg-purple-50/30 p-4 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-purple-900">6. Incident signalé par le client GMS</h4>
+                  <p className="text-xs text-slate-600">Le Relevé Général <b>{inv.statementNumber}</b> et le compte à rebours 15j se gèrent depuis le panneau des Relevés Généraux. Si le client signale un problème sur cette facture, renvoyez-la immédiatement :</p>
+                  <div className="flex gap-2">
+                    <select value={issueTarget} onChange={(e) => setIssueTarget(e.target.value as typeof issueTarget)} className="input w-48">
+                      <option value="CLAIMS">4. Réclamations</option>
+                      <option value="COLLECTION">3. Recouvrement</option>
+                      <option value="PROCESSING">5. Traitement</option>
+                    </select>
+                    <input value={issueNote} onChange={(e) => setIssueNote(e.target.value)} placeholder="Motif signalé par le client…" className="input flex-1" />
+                  </div>
+                  <button disabled={pending || !issueNote.trim()} onClick={() => run(() => reportStatementIssue(inv.number, issueTarget, issueNote), true)} className="btn-danger text-xs">
+                    <Send className="size-3.5" />Signaler et renvoyer la facture
+                  </button>
+                </section>
+              )}
+
+              {/* STEP 7: SAGE X3 POSTING (RS, Credit Notes, Net, RS Cert Checkbox) */}
+              {canAct && inv.department === "POSTING" && (
+                <section className="rounded-lg border border-emerald-200 bg-emerald-50/30 p-4 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-900">7. Imputation Sage X3 · Retenue à la Source (RS) &amp; Avoir</h4>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    <div>
+                      <div className="text-[11px] font-medium text-slate-500">Montant Brut (TND)</div>
+                      <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold num">{tnd(effectiveGross)}</div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-600">Retenue Source RS (TND)</label>
+                      <input value={rsVal} onChange={(e) => setRsVal(e.target.value)} className="input mt-1 num" />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-600">Montant Avoir (TND)</label>
+                      <input value={cnAmt} onChange={(e) => setCnAmt(e.target.value)} className="input mt-1 num" />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-600">N° Avoir</label>
+                      <input value={cnNum} onChange={(e) => setCnNum(e.target.value)} placeholder="AV2026-…" className="input mt-1" />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-600">Réf. Traite / Chèque</label>
+                      <input value={payRef} onChange={(e) => setPayRef(e.target.value)} className="input mt-1" />
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-medium text-slate-500">Montant Net Reçu (TND)</div>
+                      <div className="mt-1 rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-bold text-emerald-800 num">{tnd(computedNet)}</div>
+                    </div>
+                  </div>
+                  <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
+                    <input type="checkbox" checked={rsCert} onChange={(e) => setRsCert(e.target.checked)} className="size-4 accent-[#1E3A8A]" />
+                    Attestation de Retenue à la Source (RS) reçue
+                  </label>
+                  <button
+                    disabled={pending}
+                    onClick={() => run(() => postInvoiceInSageX3(inv.number, {
+                      rsAmount: rsNum, rsCertificateReceived: rsCert, creditNoteNumber: cnNum,
+                      creditNoteAmount: cnNumVal, netAmountReceived: computedNet, paymentReference: payRef,
+                    }), true)}
+                    className="btn-success w-full text-xs"
+                  >
+                    <Check className="size-3.5" />Confirmer l&apos;imputation Sage X3 → Statut Payée / Soldée
+                  </button>
+                </section>
+              )}
+            </>
+          )}
+
+          {/* TAB 2: COMMERCIAL WAIVER */}
+          {tab === "waiver" && (
+            <div className="space-y-4">
+              {inv.waiverStatus !== "NONE" && (
+                <div className={clsx("rounded-lg border p-4 text-xs space-y-1.5",
+                  inv.waiverStatus === "APPROVED" ? "border-purple-200 bg-purple-50 text-purple-950"
+                    : inv.waiverStatus === "PENDING" ? "border-amber-300 bg-amber-50 text-amber-950"
+                    : "border-rose-200 bg-rose-50 text-rose-950")}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold">Statut actuel</span>
+                    <WaiverBadge status={inv.waiverStatus} />
+                  </div>
+                  <div>Motif : <b>{WAIVER_REASONS[inv.waiverReason ?? ""] ?? inv.waiverReason}</b></div>
+                  <div>Responsable Commercial : <b>{inv.waiverManager}</b></div>
+                  {inv.waiverDueDate && <div>Nouvelle échéance : <b>{date(inv.waiverDueDate)}</b></div>}
+                  {inv.waiverAmount != null && <div>Montant approuvé : <b className="num">{tndFull(inv.waiverAmount)}</b></div>}
+                  {inv.waiverNote && <div>Justification : {inv.waiverNote}</div>}
+                  <div className="text-[11px] opacity-75">
+                    Demandée par {inv.waiverRequestedBy}{inv.waiverApprovedBy ? ` · Décision par ${inv.waiverApprovedBy} (${dateTime(inv.waiverApprovedAt)})` : ""}
+                  </div>
+                  {isControlling && inv.waiverStatus === "PENDING" && (
+                    <div className="mt-3 space-y-2 border-t border-amber-200 pt-3">
+                      <input value={wCtrlNote} onChange={(e) => setWCtrlNote(e.target.value)} placeholder="Commentaire Controlling (optionnel)…" className="input bg-white" />
+                      <div className="flex gap-2">
+                        <button disabled={pending} onClick={() => run(() => decideCommercialWaiver(inv.number, "APPROVED", wCtrlNote))} className="btn-success flex-1 text-xs">
+                          <ShieldCheck className="size-3.5" />Approuver la dérogation
+                        </button>
+                        <button disabled={pending} onClick={() => run(() => decideCommercialWaiver(inv.number, "REJECTED", wCtrlNote))} className="btn-danger flex-1 text-xs">
+                          Refuser
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {canRequestWaiver ? (
+                <section className="rounded-lg border border-slate-200 p-4 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">
+                    {inv.waiverStatus === "NONE" ? "Activer une Dérogation Commerciale" : "Mettre à jour la demande de dérogation"}
+                  </h4>
+                  <div className="space-y-2.5">
+                    <div>
+                      <label className="text-xs font-medium text-slate-700">1. Motif obligatoire *</label>
+                      <select value={wReason} onChange={(e) => setWReason(e.target.value)} className="input mt-1">
+                        {Object.entries(WAIVER_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-slate-700">2. Nom du Responsable Commercial ayant donné l&apos;accord *</label>
+                      <input value={wManager} onChange={(e) => setWManager(e.target.value)} placeholder="ex. M. Tarek Bouslama (Dir. Commercial)" className="input mt-1" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-xs font-medium text-slate-700">3a. Nouvelle date d&apos;échéance</label>
+                        <input type="date" value={wDue} onChange={(e) => setWDue(e.target.value)} className="input mt-1" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-medium text-slate-700">3b. Montant approuvé (TND)</label>
+                        <input value={wAmount} onChange={(e) => setWAmount(e.target.value)} placeholder={String(inv.amount)} className="input mt-1 num" />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-slate-700">Note justificative obligatoire *</label>
+                      <textarea value={wNote} onChange={(e) => setWNote(e.target.value)} placeholder="Détail de l'accord direction / commercial…" className="input mt-1 min-h-20" />
+                    </div>
+                  </div>
+                  <button
+                    disabled={pending || !wManager.trim() || !wNote.trim()}
+                    onClick={() => run(() => requestCommercialWaiver(inv.number, {
+                      reason: wReason, manager: wManager, newDueDate: wDue || undefined,
+                      approvedAmount: wAmount ? Number(wAmount.replace(",", ".")) : null, note: wNote,
+                    }))}
+                    className="btn-primary w-full text-xs"
+                  >
+                    <ShieldCheck className="size-3.5" />
+                    {isControlling ? "Activer et approuver immédiatement" : "Soumettre au Controlling (badge Dérogation en attente)"}
+                  </button>
+                </section>
+              ) : (
+                <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                  La demande de dérogation commerciale est ouverte aux départements Dispatch, Recouvrement, Traitement, Préparation Règlement et Controlling.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: DIRECT ATTACHMENTS */}
+          {tab === "files" && (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+                <div className="text-xs font-bold text-slate-800">Ajouter une pièce jointe (PDF / Photo · max 4 Mo)</div>
+                <div className="flex flex-wrap gap-2">
+                  <select value={attCat} onChange={(e) => setAttCat(e.target.value)} className="input flex-1">
+                    {Object.entries(ATTACHMENT_CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                  <input ref={fileRef} type="file" accept=".pdf,image/*" hidden onChange={(e) => { handleUpload(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+                  <button disabled={pending} onClick={() => fileRef.current?.click()} className="btn-primary text-xs">
+                    <Upload className="size-3.5" />Téléverser un document
+                  </button>
+                </div>
+              </div>
+
+              {!extras ? (
+                <div className="h-20 animate-pulse rounded-md bg-slate-100" />
+              ) : extras.attachments.length === 0 ? (
+                <p className="py-8 text-center text-xs text-slate-500">Aucune pièce jointe sur cette facture.</p>
+              ) : (
+                <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                  {extras.attachments.map((a) => (
+                    <div key={a.id} className="flex items-center gap-3 p-3 text-xs">
+                      <Paperclip className="size-4 shrink-0 text-[#1E3A8A]" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-semibold text-slate-900">{a.fileName}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {ATTACHMENT_CATEGORIES[a.category] ?? a.category} · {(a.sizeBytes / 1024).toFixed(0)} Ko · {a.uploadedBy} · {dateTime(a.createdAt)}
+                        </div>
+                      </div>
+                      <a href={a.dataUrl} download={a.fileName} className="btn-ghost px-2 py-1 text-[11px]"><Download className="size-3" />Ouvrir</a>
+                      {(isControlling || a.department === user.department) && (
+                        <button disabled={pending} onClick={() => run(() => deleteAttachment(a.id))} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
           )}
 
-          {actions && (
-            <section>
-              <h4 className="mb-3 text-sm font-bold">Actions</h4>
-              {actions}
-            </section>
+          {/* TAB 4: AUDIT TRAIL */}
+          {tab === "audit" && (
+            <div>
+              <h4 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
+                <History className="size-3.5" />Piste d&apos;audit complète horodatée
+              </h4>
+              {!extras ? (
+                <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded bg-slate-100" />)}</div>
+              ) : (
+                <ol className="relative space-y-3 border-l-2 border-slate-200 pl-4">
+                  {extras.logs.map((l) => (
+                    <li key={l.id} className="relative">
+                      <span className="absolute -left-[21px] top-1 size-2.5 rounded-full bg-[#1E3A8A] ring-4 ring-white" />
+                      <div className="flex items-baseline justify-between gap-2 text-xs">
+                        <span className="font-semibold text-slate-900">{ACTION_LABELS[l.action] ?? l.action}</span>
+                        <span className="shrink-0 text-[11px] text-slate-400 num">{dateTime(l.createdAt)}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        Par <b>{l.userName}</b> {l.userDept && `(${l.userDept})`}
+                        {l.fromDept && l.toDept && l.fromDept !== l.toDept && <> · {l.fromDept} → {l.toDept}</>}
+                      </div>
+                      {l.details && <div className="mt-1 rounded bg-slate-50 px-2.5 py-1.5 text-[11.5px] text-slate-700">{l.details}</div>}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
           )}
-          {!actions && !canAccept && inv.pendingService && (
-            <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">En attente d'accusé de réception par <b>{svc(inv.pendingService)}</b>.</p>
-          )}
-
-          <section>
-            <h4 className="mb-3 flex items-center gap-2 text-sm font-bold"><History className="size-4" />Journal d'audit</h4>
-            {!audit ? (
-              <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100" />)}</div>
-            ) : (
-              <ol className="relative space-y-4 border-l-2 border-slate-100 pl-5">
-                {[...audit.logs].reverse().map((l) => (
-                  <li key={l.id} className="relative">
-                    <span className={clsx("absolute -left-[27px] top-1 size-3 rounded-full ring-4 ring-white",
-                      l.action === "REFUSE" ? "bg-rose-500" : l.action === "ACCEPT" ? "bg-emerald-500" : l.action === "TRANSFER_REQUEST" ? "bg-amber-500" : "bg-indigo-500")} />
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div className="text-sm font-semibold">{ACTION_LABELS[l.action] ?? l.action}</div>
-                      <div className="shrink-0 text-xs text-slate-400">{dateTime(l.createdAt)}</div>
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {l.fromService && l.toService && l.fromService !== l.toService && <>{svc(l.fromService)} → {svc(l.toService)} · </>}
-                      {l.toStage && l.fromStage !== l.toStage && <>{STAGES[l.toStage]?.label} · </>}
-                      par {l.userName}
-                      {l.durationMs != null && <> · temps passé {duration(l.durationMs / 3.6e6)}</>}
-                    </div>
-                    {l.reason && <div className="mt-1 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">{l.reason}</div>}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
         </div>
       </aside>
     </div>
