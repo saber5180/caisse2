@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { ArrowRight, CheckCircle2, FileSpreadsheet, Lock, Radar, ShieldCheck } from "lucide-react";
+import { Landmark, ShieldCheck } from "lucide-react";
 import { getUser } from "@/lib/auth";
 import { DEPARTMENTS } from "@/lib/constants";
 import LoginForm from "@/components/LoginForm";
@@ -9,116 +9,87 @@ export default async function LoginPage() {
   if (user) redirect(DEPARTMENTS[user.department].home);
 
   return (
-    <main className="grid min-h-screen bg-[#F8FAFC] lg:grid-cols-[1.08fr_1fr]">
-      {/* Left Executive Showcase Panel */}
-      <section className="relative hidden overflow-hidden bg-[#0B142C] p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
-        {/* Subtle architectural grid & restrained corporate blue illumination */}
+    <div className="grid min-h-svh bg-white lg:grid-cols-2">
+      {/* Left Column — Clean shadcn login-02 Form */}
+      <div className="flex flex-col justify-between bg-white p-6 md:p-10 lg:p-12">
+        <div className="flex items-center gap-3">
+          <div className="grid size-9 place-items-center rounded-lg bg-[#1E3A8A] text-white shadow-sm">
+            <Landmark className="size-5" />
+          </div>
+          <div className="leading-tight">
+            <div className="text-sm font-bold tracking-tight text-slate-950">FactoTrack</div>
+            <div className="text-[11px] text-slate-500">Gestion de Caisse &amp; Recouvrement</div>
+          </div>
+        </div>
+
+        <div className="flex flex-1 items-center justify-center py-10">
+          <div className="w-full max-w-[360px]">
+            <LoginForm />
+          </div>
+        </div>
+
+        <p className="text-center text-xs text-slate-400">
+          Accès strictement réservé au personnel autorisé · Connexions journalisées
+        </p>
+      </div>
+
+      {/* Right Column — Pure Architectural Fintech Visual (Zero Data / Metrics) */}
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#090E1A] p-12 text-white lg:flex">
+        {/* Ambient radial illumination */}
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, #94a3b8 1px, transparent 1px), linear-gradient(to bottom, #94a3b8 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-          }}
+          className="pointer-events-none absolute -right-24 -top-24 size-[520px] rounded-full opacity-35 blur-[110px]"
+          style={{ background: "radial-gradient(circle, #1E3A8A 0%, transparent 70%)" }}
         />
-        <div className="pointer-events-none absolute -right-28 -top-28 size-[420px] rounded-full bg-[#1E3A8A]/55 blur-[110px]" />
-        <div className="pointer-events-none absolute -bottom-32 -left-24 size-[360px] rounded-full bg-[#2563EB]/25 blur-[100px]" />
+        <div
+          className="pointer-events-none absolute -bottom-28 -left-24 size-[460px] rounded-full opacity-25 blur-[110px]"
+          style={{ background: "radial-gradient(circle, #1D4ED8 0%, transparent 70%)" }}
+        />
 
-        {/* Brand Header */}
-        <div className="relative flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="grid size-10 place-items-center rounded-lg border border-white/15 bg-[#1E3A8A] text-sm font-bold tracking-tight shadow-lg shadow-blue-950/50">
-              FT
-            </div>
-            <div>
-              <div className="flex items-center gap-2 text-[15px] font-bold tracking-tight">
-                FactoTrack
-                <span className="rounded border border-blue-400/30 bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-blue-200">
-                  V3 FINAL
-                </span>
-              </div>
-              <div className="text-[11.5px] text-slate-400">Synchronisation ERP Sage X3</div>
-            </div>
+        {/* Subtle geometric guilloché / precision concentric rings */}
+        <svg
+          className="pointer-events-none absolute inset-0 size-full opacity-[0.14]"
+          viewBox="0 0 800 900"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+              <path d="M 64 0 L 0 0 0 64" fill="none" stroke="#94a3b8" strokeWidth="0.6" strokeOpacity="0.4" />
+            </pattern>
+          </defs>
+          <rect width="800" height="900" fill="url(#grid)" />
+          <g transform="translate(400 430)">
+            <circle r="110" stroke="#93c5fd" strokeWidth="0.8" />
+            <circle r="170" stroke="#93c5fd" strokeWidth="0.7" strokeDasharray="3 7" />
+            <circle r="235" stroke="#60a5fa" strokeWidth="0.6" />
+            <circle r="310" stroke="#93c5fd" strokeWidth="0.5" strokeDasharray="1 9" />
+            <circle r="390" stroke="#60a5fa" strokeWidth="0.5" />
+            <line x1="-420" y1="0" x2="420" y2="0" stroke="#93c5fd" strokeWidth="0.5" strokeOpacity="0.45" />
+            <line x1="0" y1="-460" x2="0" y2="460" stroke="#93c5fd" strokeWidth="0.5" strokeOpacity="0.45" />
+          </g>
+        </svg>
+
+        <div className="relative" />
+
+        {/* Centered Frosted Glass Emblem */}
+        <div className="relative flex flex-1 items-center justify-center">
+          <div className="relative flex size-24 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.04] shadow-2xl shadow-black/50 backdrop-blur-md">
+            <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/10" />
+            <ShieldCheck className="size-10 text-blue-200 stroke-[1.5]" />
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-300">
-            <span className="size-1.5 rounded-full bg-emerald-400" />
-            Devise TND · 3 décimales
-          </span>
         </div>
 
-        {/* Hero Copy + Live Enterprise Workflow Preview */}
-        <div className="relative my-auto max-w-xl py-8">
-          <p className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.05] px-3 py-1 text-[11.5px] font-medium text-blue-200">
-            <Radar className="size-3.5 text-blue-300" />
-            8 Départements Isolés · Double Circuit GMS &amp; Clients Divers
+        {/* Minimal Editorial Caption */}
+        <div className="relative max-w-md space-y-2 border-t border-white/10 pt-6">
+          <p className="text-lg font-medium leading-snug tracking-tight text-white">
+            Plateforme unifiée de caisse, suivi documentaire et recouvrement.
           </p>
-
-          <h1 className="mt-5 text-4xl font-bold leading-[1.12] tracking-tight text-white xl:text-[42px]">
-            Contrôle de flux &amp; recouvrement{" "}
-            <span className="text-blue-300">de bout en bout.</span>
-          </h1>
-
-          <p className="mt-4 text-[14.5px] leading-relaxed text-slate-300">
-            Importez votre export Sage X3 (14 colonnes), laissez le routage intelligent orienter chaque
-            facture vers le bon service, et supervisez dérogations, RS et règlements en temps réel.
+          <p className="text-xs text-slate-400">
+            Environnement sécurisé · Synchronisation ERP Sage X3
           </p>
-
-          {/* Enterprise Mini Dashboard Preview Card */}
-          <div className="mt-8 rounded-xl border border-white/12 bg-white/[0.04] p-4 shadow-2xl shadow-black/30 backdrop-blur-sm">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                <FileSpreadsheet className="size-4 text-blue-300" />
-                Routage Intelligent · Export Sage X3
-              </div>
-              <span className="font-mono text-[11px] text-slate-400">Clé unique : NUM_FACTURE</span>
-            </div>
-
-            <div className="mt-3.5 grid grid-cols-3 gap-2.5">
-              <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Circuit GMS</div>
-                <div className="mt-1 text-base font-bold text-white num">5 057,500</div>
-                <div className="mt-1 flex items-center gap-1 text-[10.5px] text-blue-300">
-                  Classement <ArrowRight className="size-2.5" /> X3
-                </div>
-              </div>
-              <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Clients Divers</div>
-                <div className="mt-1 text-base font-bold text-white num">1 420,300</div>
-                <div className="mt-1 flex items-center gap-1 text-[10.5px] text-emerald-300">
-                  Lien Direct Caisse
-                </div>
-              </div>
-              <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Dérogations</div>
-                <div className="mt-1 text-base font-bold text-white num">Controlling</div>
-                <div className="mt-1 flex items-center gap-1 text-[10.5px] text-amber-300">
-                  Validation 360°
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/10 pt-3 text-[11px] text-slate-300">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="size-3.5 text-emerald-400" />0 doublon garanti</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="size-3.5 text-emerald-400" />RS &amp; Avoirs intégrés</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="size-3.5 text-emerald-400" />Bordereaux PDF</span>
-            </div>
-          </div>
         </div>
-
-        {/* Footer Security Bar */}
-        <div className="relative flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-[11.5px] text-slate-400">
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1.5"><Lock className="size-3.5 text-blue-300" />Accès isolé par service</span>
-            <span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-blue-300" />Audit horodaté</span>
-          </div>
-          <span>© 2026 FactoTrack</span>
-        </div>
-      </section>
-
-      {/* Right Authentication Workspace */}
-      <section className="flex flex-col items-center justify-center px-5 py-10 sm:px-10">
-        <LoginForm />
-      </section>
-    </main>
+      </div>
+    </div>
   );
 }
