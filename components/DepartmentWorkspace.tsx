@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
+import { useTheme } from "next-themes";
 import clsx from "clsx";
 import {
   useReactTable, getCoreRowModel, getSortedRowModel, getPaginationRowModel,
@@ -52,6 +53,8 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
   const [collectMode, setCollectMode] = useState("TRAITE");
   const [collectRef, setCollectRef] = useState("");
   const [pending, start] = useTransition();
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const toast = useToast();
 
   const meta = DEPARTMENTS[dept];
@@ -311,15 +314,15 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
             <div className="flex items-center gap-1.5">
               {i.sla.status === "late" && <span className="size-1.5 shrink-0 rounded-full bg-rose-600" />}
               <div>
-                <div className="flex items-center gap-1.5 font-mono text-[12px] font-semibold text-slate-950">
+                <div className="flex items-center gap-1.5 font-mono text-[12px] font-semibold text-slate-950 dark:text-slate-100">
                   {i.number}
                   {i.attachmentCount > 0 && (
-                    <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1 text-[10px] font-normal text-slate-600">
+                    <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1 text-[10px] font-normal text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       <Paperclip className="size-2.5" />{i.attachmentCount}
                     </span>
                   )}
                 </div>
-                {i.statementNumber && <div className="text-[10px] font-medium text-purple-700">{i.statementNumber}</div>}
+                {i.statementNumber && <div className="text-[10px] font-medium text-purple-700 dark:text-purple-400">{i.statementNumber}</div>}
               </div>
             </div>
           );
@@ -330,8 +333,8 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
         header: "Date / Éch.",
         cell: ({ row }) => (
           <div className="num text-[11.5px] leading-tight">
-            <div className="text-slate-900">{date(row.original.date)}</div>
-            <div className="text-[10.5px] text-slate-400">
+            <div className="text-slate-900 dark:text-slate-100">{date(row.original.date)}</div>
+            <div className="text-[10.5px] text-slate-400 dark:text-slate-500">
               {date(row.original.waiverStatus === "APPROVED" && row.original.waiverDueDate ? row.original.waiverDueDate : row.original.dueDate)}
             </div>
           </div>
@@ -342,9 +345,9 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
         header: "Client",
         cell: ({ row }) => (
           <div className="max-w-[200px]">
-            <div className="truncate text-[12.5px] font-semibold text-slate-900">{row.original.clientName}</div>
+            <div className="truncate text-[12.5px] font-semibold text-slate-900 dark:text-slate-100">{row.original.clientName}</div>
             <div className="mt-0.5 flex items-center gap-1.5">
-              <span className="font-mono text-[10px] text-slate-400">{row.original.clientCode}</span>
+              <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">{row.original.clientCode}</span>
               <CustomerBadge type={row.original.customerType} isTicketResto={row.original.isTicketResto} />
             </div>
           </div>
@@ -357,12 +360,12 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
           const i = row.original;
           return (
             <div className="text-[11.5px]">
-              <div className="flex items-center gap-1 font-medium text-slate-800">
-                {i.physicalReturnStatus === "NON_RECU" && <AlertTriangle className="size-3 shrink-0 text-rose-600" />}
+              <div className="flex items-center gap-1 font-medium text-slate-800 dark:text-slate-200">
+                {i.physicalReturnStatus === "NON_RECU" && <AlertTriangle className="size-3 shrink-0 text-rose-600 dark:text-rose-400" />}
                 <span>{i.driverName || "—"}</span>
               </div>
-              <div className="text-[10px] text-slate-400">
-                {i.driverCode}{i.physicalReturnStatus === "NON_RECU" && <span className="ml-1 font-bold text-rose-600">NON_RECU</span>}
+              <div className="text-[10px] text-slate-400 dark:text-slate-500">
+                {i.driverCode}{i.physicalReturnStatus === "NON_RECU" && <span className="ml-1 font-bold text-rose-600 dark:text-rose-400">NON_RECU</span>}
               </div>
             </div>
           );
@@ -375,9 +378,9 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
           const i = row.original;
           return (
             <div className="text-right num">
-              <div className="text-[12.5px] font-semibold text-slate-950">{tnd(i.amount)}</div>
+              <div className="text-[12.5px] font-semibold text-slate-950 dark:text-white">{tnd(i.amount)}</div>
               {i.waiverStatus === "APPROVED" && i.waiverAmount != null && (
-                <div className="text-[10px] font-medium text-purple-700">Dérog. {tnd(i.waiverAmount)}</div>
+                <div className="text-[10px] font-medium text-purple-700 dark:text-purple-400">Dérog. {tnd(i.waiverAmount)}</div>
               )}
             </div>
           );
@@ -386,7 +389,7 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
       {
         accessorKey: "paymentMode",
         header: "Mode X3",
-        cell: ({ row }) => <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10.5px] text-slate-700">{row.original.paymentMode || "—"}</span>,
+        cell: ({ row }) => <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10.5px] text-slate-700 dark:bg-slate-800 dark:text-slate-300">{row.original.paymentMode || "—"}</span>,
       },
     ];
 
@@ -429,7 +432,7 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
             <div className="flex flex-wrap items-center gap-1.5">
               <ClaimCodeBadge code={i.claimCode} label={i.claimLabel} />
               <span className={clsx("rounded border px-1.5 py-0.5 text-[10px] font-semibold",
-                cnt === 2 ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800")}>
+                cnt === 2 ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300" : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300")}>
                 {cnt}/2 pièces
               </span>
             </div>
@@ -458,7 +461,7 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
                 if (!Number.isFinite(n) || n < 0) return toast("error", "Montant BRV invalide");
                 act(() => saveProcessingAudit(i.number, n, Math.abs(i.amount - n) < 0.001));
               }}
-              className="w-24 rounded border border-slate-300 bg-white px-2 py-0.5 text-right text-[12px] font-medium num focus:border-[#1E3A8A] focus:outline-none"
+              className="w-24 rounded border border-slate-300 bg-white px-2 py-0.5 text-right text-[12px] font-medium num focus:border-[#1E3A8A] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-blue-500"
             />
           );
         },
@@ -474,9 +477,9 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
           const net = i.netAmountReceived ?? Math.max(0, i.amount - i.rsAmount - i.creditNoteAmount);
           return (
             <div className="text-right text-[11px] num">
-              <div className="font-semibold text-emerald-800">Net {tnd(net)}</div>
-              <div className="text-slate-500">
-                RS {tnd(i.rsAmount)} {i.rsAmount > 0 && (i.rsCertificateReceived ? "✓" : <span className="font-bold text-rose-600">Attest.?</span>)}
+              <div className="font-semibold text-emerald-800 dark:text-emerald-400">Net {tnd(net)}</div>
+              <div className="text-slate-500 dark:text-slate-400">
+                RS {tnd(i.rsAmount)} {i.rsAmount > 0 && (i.rsCertificateReceived ? "✓" : <span className="font-bold text-rose-600 dark:text-rose-400">Attest.?</span>)}
                 {i.creditNoteAmount > 0 && ` · Av. ${tnd(i.creditNoteAmount)}`}
               </div>
             </div>
@@ -539,7 +542,7 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
           }
           return (
             <div className="text-right">
-              <span className="inline-flex rounded border border-slate-200 bg-white px-2 py-0.5 text-[11.5px] font-medium text-slate-700 group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-white">
+              <span className="inline-flex rounded border border-slate-200 bg-white px-2 py-0.5 text-[11.5px] font-medium text-slate-700 group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:group-hover:border-blue-500 dark:group-hover:bg-blue-600 dark:group-hover:text-white">
                 {i.status === "PAID_SETTLED" ? "Voir" : dept === "COLLECTION" && i.customerType === "MISC" ? "Caisse / Suivi" : "Traiter"}
               </span>
             </div>
@@ -566,21 +569,21 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
         <div>
-          <div className="text-[11.5px] font-medium text-slate-500">{meta.scope}</div>
-          <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950">{meta.label}</h1>
-          <p className="text-[12.5px] text-slate-500">{meta.desc}</p>
+          <div className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">{meta.scope}</div>
+          <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950 dark:text-white">{meta.label}</h1>
+          <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{meta.desc}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => setShowCharts((v) => !v)} className="btn-ghost">
             <BarChart3 className="size-3.5" />{showCharts ? "Masquer graphique" : "Graphique"}
           </button>
           <button onClick={() => exportUpdatedGlobalSheetXlsx(filtered, `FactoTrack_${meta.slug}`)} className="btn-ghost">
-            <FileSpreadsheet className="size-3.5 text-emerald-700" />Export Sheet (.xlsx)
+            <FileSpreadsheet className="size-3.5 text-emerald-700 dark:text-emerald-400" />Export Sheet (.xlsx)
           </button>
           <button onClick={() => exportInvoicesPdf(filtered, meta.label)} className="btn-ghost">
-            <FileText className="size-3.5 text-rose-700" />PDF
+            <FileText className="size-3.5 text-rose-700 dark:text-rose-400" />PDF
           </button>
           {(dept === "DISPATCH" || user.department === "CONTROLLING") && (
             <button onClick={() => setImportOpen(true)} className="btn-primary">
@@ -594,15 +597,15 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((k) => (
           <div key={k.label} className={clsx("card p-4",
-            k.tone === "red" && "border-rose-200 bg-rose-50/30",
-            k.tone === "orange" && "border-amber-200 bg-amber-50/30",
-            k.tone === "purple" && "border-purple-200 bg-purple-50/30")}>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{k.label}</div>
+            k.tone === "red" && "border-rose-200 bg-rose-50/30 dark:border-rose-500/30 dark:bg-rose-500/10",
+            k.tone === "orange" && "border-amber-200 bg-amber-50/30 dark:border-amber-500/30 dark:bg-amber-500/10",
+            k.tone === "purple" && "border-purple-200 bg-purple-50/30 dark:border-purple-500/30 dark:bg-purple-500/10")}>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{k.label}</div>
             <div className={clsx("mt-1.5 text-2xl font-bold tracking-tight num",
-              k.tone === "red" ? "text-rose-700" : k.tone === "green" ? "text-emerald-700" : k.tone === "purple" ? "text-purple-800" : k.tone === "blue" ? "text-[#1E3A8A]" : "text-slate-950")}>
+              k.tone === "red" ? "text-rose-700 dark:text-rose-400" : k.tone === "green" ? "text-emerald-700 dark:text-emerald-400" : k.tone === "purple" ? "text-purple-800 dark:text-purple-300" : k.tone === "blue" ? "text-[#1E3A8A] dark:text-blue-400" : "text-slate-950 dark:text-white")}>
               {k.value}
             </div>
-            <div className="mt-0.5 text-[12px] text-slate-500 num">{k.sub}</div>
+            <div className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400 num">{k.sub}</div>
           </div>
         ))}
       </div>
@@ -612,22 +615,33 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
         <div className="card p-4">
           <div className="mb-2 flex items-center justify-between">
             <div>
-              <h2 className="text-[13px] font-bold text-slate-950">
+              <h2 className="text-[13px] font-bold text-slate-950 dark:text-white">
                 {dept === "DISPATCH" ? "Répartition des encours actifs par département (TND)" : `Top clients en encours — ${meta.short} (TND)`}
               </h2>
-              <p className="text-[11px] text-slate-500">Montant TTC cumulé en Dinars Tunisiens</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Montant TTC cumulé en Dinars Tunisiens</p>
             </div>
           </div>
           <div className="h-[180px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={44} />
-                <Tooltip cursor={{ fill: "#f8fafc" }} contentStyle={{ borderRadius: 6, border: "1px solid #e2e8f0", fontSize: 12 }}
-                  formatter={(v) => [`${tnd(Number(v ?? 0))} TND`, "Encours"]} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? "#1e293b" : "#f1f5f9"} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={44} />
+                <Tooltip
+                  cursor={{ fill: isDark ? "rgba(30,41,59,0.5)" : "#f8fafc" }}
+                  contentStyle={{
+                    borderRadius: 6,
+                    border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
+                    backgroundColor: isDark ? "#0f172a" : "#ffffff",
+                    color: isDark ? "#f8fafc" : "#0f172a",
+                    fontSize: 12,
+                  }}
+                  formatter={(v) => [`${tnd(Number(v ?? 0))} TND`, "Encours"]}
+                />
                 <Bar dataKey="amount" radius={[4, 4, 0, 0]} maxBarSize={40}>
-                  {chartData.map((d, idx) => <Cell key={d.name} fill={idx === 0 ? "#1E3A8A" : "#3B82F6"} />)}
+                  {chartData.map((d, idx) => (
+                    <Cell key={d.name} fill={idx === 0 ? (isDark ? "#3B82F6" : "#1E3A8A") : (isDark ? "#60A5FA" : "#3B82F6")} />
+                  ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -638,57 +652,57 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
       {/* Step 6 & Step 7: Consolidated Statements / General Statements Panel */}
       {(dept === "PAYMENT_PREP" || dept === "POSTING") && (
         <div className="card overflow-hidden">
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/60">
             <div className="flex items-center gap-2">
-              <Boxes className="size-4 text-[#1E3A8A]" />
-              <h2 className="text-[13px] font-bold text-slate-950">
+              <Boxes className="size-4 text-[#1E3A8A] dark:text-blue-400" />
+              <h2 className="text-[13px] font-bold text-slate-950 dark:text-white">
                 {dept === "PAYMENT_PREP" ? "Factures Consolidées & Relevés Généraux (Compte à rebours 15j)" : "Relevés GMS collectés à imputer dans Sage X3"}
               </h2>
             </div>
-            <span className="text-xs font-semibold text-slate-500 num">{visibleStatements.length} dossier(s)</span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 num">{visibleStatements.length} dossier(s)</span>
           </div>
           <div className="scroll-thin flex gap-3 overflow-x-auto p-4">
             {visibleStatements.length === 0 && (
-              <div className="py-4 text-xs text-slate-500">Aucun dossier consolidé dans cette étape.</div>
+              <div className="py-4 text-xs text-slate-500 dark:text-slate-400">Aucun dossier consolidé dans cette étape.</div>
             )}
             {visibleStatements.map((st) => {
               const daysElapsed = st.dispatchedAt ? Math.floor((Date.now() - +new Date(st.dispatchedAt)) / 864e5) : 0;
               return (
-                <div key={st.id} className="w-80 shrink-0 rounded-lg border border-slate-200 bg-white p-3.5 shadow-xs">
+                <div key={st.id} className="w-80 shrink-0 rounded-lg border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-950/60">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-mono text-xs font-bold text-[#1E3A8A]">{st.number}</div>
-                      <div className="text-xs font-semibold text-slate-900">{st.clientName}</div>
+                      <div className="font-mono text-xs font-bold text-[#1E3A8A] dark:text-blue-400">{st.number}</div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">{st.clientName}</div>
                     </div>
                     <span className={clsx("rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase",
-                      st.status === "CONSOLIDATED" ? "border-blue-200 bg-blue-50 text-[#1E3A8A]"
-                        : st.status === "DISPATCHED" ? "border-purple-200 bg-purple-50 text-purple-800"
-                        : st.status === "PAYMENT_COLLECTED" ? "border-amber-200 bg-amber-50 text-amber-800"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-800")}>
+                      st.status === "CONSOLIDATED" ? "border-blue-200 bg-blue-50 text-[#1E3A8A] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300"
+                        : st.status === "DISPATCHED" ? "border-purple-200 bg-purple-50 text-purple-800 dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-300"
+                        : st.status === "PAYMENT_COLLECTED" ? "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
+                        : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300")}>
                       {st.status === "CONSOLIDATED" ? "Consolidé" : st.status === "DISPATCHED" ? "Envoyé (15j)" : st.status === "PAYMENT_COLLECTED" ? "À imputer X3" : "Imputé"}
                     </span>
                   </div>
                   <div className="mt-2 flex items-baseline justify-between num">
-                    <span className="text-lg font-bold text-slate-950">{tnd(st.totalGross)} <span className="text-xs font-normal text-slate-400">TND</span></span>
-                    <span className="text-[11px] text-slate-500">{st.count} facture(s)</span>
+                    <span className="text-lg font-bold text-slate-950 dark:text-white">{tnd(st.totalGross)} <span className="text-xs font-normal text-slate-400">TND</span></span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">{st.count} facture(s)</span>
                   </div>
                   {st.status === "DISPATCHED" && (
                     <div className="mt-2">
-                      <div className="flex justify-between text-[11px] text-slate-500 num">
+                      <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 num">
                         <span>Compte à rebours 15j</span>
-                        <span className={daysElapsed > 15 ? "font-bold text-rose-600" : "font-semibold text-purple-700"}>J+{daysElapsed} / 15</span>
+                        <span className={daysElapsed > 15 ? "font-bold text-rose-600 dark:text-rose-400" : "font-semibold text-purple-700 dark:text-purple-400"}>J+{daysElapsed} / 15</span>
                       </div>
-                      <div className="mt-1 h-1.5 rounded-full bg-slate-100">
-                        <div className={clsx("h-full rounded-full", daysElapsed > 15 ? "bg-rose-600" : daysElapsed >= 11 ? "bg-amber-500" : "bg-[#1E3A8A]")}
+                      <div className="mt-1 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800">
+                        <div className={clsx("h-full rounded-full", daysElapsed > 15 ? "bg-rose-600" : daysElapsed >= 11 ? "bg-amber-500" : "bg-[#1E3A8A] dark:bg-blue-500")}
                           style={{ width: `${Math.min(100, Math.max(6, (daysElapsed / 15) * 100))}%` }} />
                       </div>
                     </div>
                   )}
-                  {st.paymentRef && <div className="mt-1.5 text-[11px] text-slate-600">Instrument : <b>{st.paymentMode}</b> · Réf : <b className="font-mono">{st.paymentRef}</b></div>}
+                  {st.paymentRef && <div className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-400">Instrument : <b className="text-slate-900 dark:text-slate-200">{st.paymentMode}</b> · Réf : <b className="font-mono text-slate-900 dark:text-slate-200">{st.paymentRef}</b></div>}
 
                   <div className="mt-3 flex gap-1.5">
-                    <button onClick={() => exportGeneralStatementPdf(st)} className="btn-ghost flex-1 py-1 text-[11.5px]"><Printer className="size-3 text-[#1E3A8A]" />Relevé PDF</button>
-                    <button onClick={() => exportGeneralStatementXlsx(st)} className="btn-ghost flex-1 py-1 text-[11.5px]"><Download className="size-3 text-emerald-700" />Excel</button>
+                    <button onClick={() => exportGeneralStatementPdf(st)} className="btn-ghost flex-1 py-1 text-[11.5px]"><Printer className="size-3 text-[#1E3A8A] dark:text-blue-400" />Relevé PDF</button>
+                    <button onClick={() => exportGeneralStatementXlsx(st)} className="btn-ghost flex-1 py-1 text-[11.5px]"><Download className="size-3 text-emerald-700 dark:text-emerald-400" />Excel</button>
                   </div>
 
                   {dept === "PAYMENT_PREP" && st.status === "CONSOLIDATED" && (
@@ -716,7 +730,7 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
       {/* Excel-like TanStack Data Grid */}
       <div className="card overflow-hidden">
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2.5 dark:border-slate-800">
           <div className="relative min-w-[240px] flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Recherche instantanée : NUM_FACTURE, client, chauffeur, code réclamation, lot…" className="input pl-8" />
@@ -730,9 +744,9 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
             {colMenu && (
               <>
                 <div className="fixed inset-0 z-20" onClick={() => setColMenu(false)} />
-                <div className="absolute right-0 z-30 mt-1.5 w-48 rounded-md border border-slate-200 bg-white p-1.5 shadow-lg">
+                <div className="absolute right-0 z-30 mt-1.5 w-48 rounded-md border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900">
                   {table.getAllLeafColumns().filter((c) => c.getCanHide()).map((col) => (
-                    <label key={col.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-slate-700 hover:bg-slate-50">
+                    <label key={col.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">
                       <input type="checkbox" checked={col.getIsVisible()} onChange={col.getToggleVisibilityHandler()} className="size-3.5 accent-[#1E3A8A]" />
                       {typeof col.columnDef.header === "string" ? col.columnDef.header : col.id}
                     </label>
@@ -744,20 +758,20 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
         </div>
 
         {/* Sub-tabs */}
-        <div className="scroll-thin flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50/70 px-3 py-1.5">
+        <div className="scroll-thin flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50/70 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-950/60">
           {tabs.map((t) => (
             <button key={t.k} onClick={() => setSubTab(t.k)}
               className={clsx("flex shrink-0 items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition",
-                subTab === t.k ? "bg-[#1E3A8A] text-white" : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-950")}>
+                subTab === t.k ? "bg-[#1E3A8A] text-white dark:bg-blue-600" : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100")}>
               {t.label}
-              <span className={clsx("rounded px-1 text-[10.5px] num", subTab === t.k ? "bg-white/20" : "bg-slate-200/80 text-slate-700")}>{t.n}</span>
+              <span className={clsx("rounded px-1 text-[10.5px] num", subTab === t.k ? "bg-white/20" : "bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300")}>{t.n}</span>
             </button>
           ))}
         </div>
 
         {/* Bulk Action Bar */}
         {selected.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-[#1E3A8A] px-4 py-2 text-xs text-white">
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-[#1E3A8A] px-4 py-2 text-xs text-white dark:border-slate-800 dark:bg-blue-700">
             <span className="font-semibold">{selected.length} sélectionnée(s)</span>
             <span className="text-blue-200 num">· {tnd(sum(selected))} TND</span>
             <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -770,7 +784,7 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
 
               {(dept === "DISPATCH" || user.department === "CONTROLLING") && (
                 <>
-                  <select value={dispatchTo} onChange={(e) => setDispatchTo(e.target.value as DeptKey)} className="rounded bg-white px-2 py-1 text-xs font-medium text-slate-900">
+                  <select value={dispatchTo} onChange={(e) => setDispatchTo(e.target.value as DeptKey)} className="rounded bg-white px-2 py-1 text-xs font-medium text-slate-900 dark:bg-slate-900 dark:text-slate-100">
                     {DEPT_ORDER.filter((k) => k !== "CONTROLLING").map((k) => <option key={k} value={k}>→ {DEPARTMENTS[k].short}</option>)}
                   </select>
                   <button disabled={pending} onClick={() => act(() => manualDispatchInvoices(selected.map((i) => i.number), dispatchTo))} className="btn bg-white py-1 text-xs font-semibold text-[#1E3A8A] hover:bg-blue-50">
@@ -798,7 +812,7 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
         {/* Table */}
         <div className="scroll-thin max-h-[600px] overflow-auto">
           <table className="w-full border-collapse text-left">
-            <thead className="sticky top-0 z-10 bg-slate-50 shadow-[inset_0_-1px_0_#e2e8f0]">
+            <thead className="sticky top-0 z-10 bg-slate-50 shadow-[inset_0_-1px_0_#e2e8f0] dark:bg-slate-950 dark:shadow-[inset_0_-1px_0_#1e293b]">
               {table.getHeaderGroups().map((hg) => (
                 <tr key={hg.id}>
                   {hg.headers.map((h) => {
@@ -806,14 +820,14 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
                     return (
                       <th key={h.id}
                         onClick={h.column.getCanSort() ? h.column.getToggleSortingHandler() : undefined}
-                        className={clsx("whitespace-nowrap border-r border-slate-200/70 px-3 py-2 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 last:border-r-0",
-                          h.column.getCanSort() && "cursor-pointer select-none hover:bg-slate-100 hover:text-slate-900")}>
+                        className={clsx("whitespace-nowrap border-r border-slate-200/70 px-3 py-2 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 last:border-r-0 dark:border-slate-800 dark:text-slate-400",
+                          h.column.getCanSort() && "cursor-pointer select-none hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-900 dark:hover:text-slate-200")}>
                         <div className={clsx("flex items-center gap-1", h.id === "amount" || h.id === "brvAmount" || h.id === "rsNet" ? "justify-end" : "")}>
                           {flexRender(h.column.columnDef.header, h.getContext())}
                           {h.column.getCanSort() && (
-                            sorted === "asc" ? <ArrowUp className="size-3 text-[#1E3A8A]" />
-                              : sorted === "desc" ? <ArrowDown className="size-3 text-[#1E3A8A]" />
-                              : <ArrowUpDown className="size-3 text-slate-300" />
+                            sorted === "asc" ? <ArrowUp className="size-3 text-[#1E3A8A] dark:text-blue-400" />
+                              : sorted === "desc" ? <ArrowDown className="size-3 text-[#1E3A8A] dark:text-blue-400" />
+                              : <ArrowUpDown className="size-3 text-slate-300 dark:text-slate-600" />
                           )}
                         </div>
                       </th>
@@ -822,16 +836,16 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
                 </tr>
               ))}
             </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
+            <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800/80 dark:bg-slate-900">
               {table.getRowModel().rows.map((row) => {
                 const i = row.original;
                 return (
                   <tr key={row.id} onClick={() => setOpenNo(i.number)}
-                    className={clsx("group cursor-pointer transition-colors hover:bg-blue-50/40",
-                      sel.has(i.number) && "bg-blue-50/70",
-                      i.sla.status === "late" && "bg-rose-50/35 hover:bg-rose-50/60")}>
+                    className={clsx("group cursor-pointer transition-colors hover:bg-blue-50/40 dark:hover:bg-slate-800/50",
+                      sel.has(i.number) && "bg-blue-50/70 dark:bg-blue-500/15",
+                      i.sla.status === "late" && "bg-rose-50/35 hover:bg-rose-50/60 dark:bg-rose-500/10 dark:hover:bg-rose-500/20")}>
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className={clsx("border-r border-slate-100 px-3 last:border-r-0", dense ? "py-1.5" : "py-2.5")}>
+                      <td key={cell.id} className={clsx("border-r border-slate-100 px-3 last:border-r-0 dark:border-slate-800/80", dense ? "py-1.5" : "py-2.5")}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     ))}
@@ -844,14 +858,14 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
         </div>
 
         {/* Footer Summary + Pagination */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-4 py-2 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-4 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
           <div className="flex items-center gap-4 num">
-            <span><b>{int(filtered.length)}</b> facture(s)</span>
-            <span>Total TTC affiché : <b className="text-[#1E3A8A]">{tnd(sum(filtered))} TND</b></span>
+            <span><b className="text-slate-900 dark:text-slate-100">{int(filtered.length)}</b> facture(s)</span>
+            <span>Total TTC affiché : <b className="text-[#1E3A8A] dark:text-blue-400">{tnd(sum(filtered))} TND</b></span>
           </div>
           <div className="flex items-center gap-2">
             <select value={table.getState().pagination.pageSize} onChange={(e) => table.setPageSize(Number(e.target.value))}
-              className="rounded border border-slate-200 bg-white px-2 py-1 text-xs">
+              className="rounded border border-slate-200 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
               {[25, 50, 100, 500].map((n) => <option key={n} value={n}>{n} / page</option>)}
             </select>
             <span className="num">Page {table.getState().pagination.pageIndex + 1} / {Math.max(1, table.getPageCount())}</span>
@@ -866,12 +880,12 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
         {collectModal && (
           <div className="space-y-4">
             <div>
-              <h3 className="text-base font-bold text-slate-950">Encaissement Traite / Chèque — {collectModal.number}</h3>
-              <p className="text-xs text-slate-500">{collectModal.clientName} · {collectModal.count} factures · {tnd(collectModal.totalGross)} TND</p>
+              <h3 className="text-base font-bold text-slate-950 dark:text-white">Encaissement Traite / Chèque — {collectModal.number}</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{collectModal.clientName} · {collectModal.count} factures · {tnd(collectModal.totalGross)} TND</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-700">Instrument reçu</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Instrument reçu</label>
                 <select value={collectMode} onChange={(e) => setCollectMode(e.target.value)} className="input mt-1">
                   <option value="TRAITE">Traite (Effet)</option>
                   <option value="CHEQUE">Chèque</option>
@@ -879,11 +893,11 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-700">N° Traite / Chèque</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">N° Traite / Chèque</label>
                 <input value={collectRef} onChange={(e) => setCollectRef(e.target.value)} placeholder="ex. TRT-2026-9912" className="input mt-1" />
               </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
               <button onClick={() => setCollectModal(null)} className="btn-ghost">Annuler</button>
               <button disabled={pending} onClick={() => { act(() => collectStatementPayment(collectModal.id, collectMode, collectRef)); setCollectModal(null); }} className="btn-success">
                 <Truck className="size-3.5" />Confirmer &amp; Transférer à l&apos;Imputation (Étape 7)

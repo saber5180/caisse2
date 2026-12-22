@@ -23,6 +23,7 @@ import type { SessionUser } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/shadcn/button";
 import { Separator } from "@/components/shadcn/separator";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -96,8 +97,8 @@ export default function AppShell({
               className={cn(
                 "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition-colors",
                 path === "/controlling"
-                  ? "bg-blue-50 font-semibold text-[#1E3A8A]"
-                  : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                  ? "bg-blue-50 font-semibold text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-400"
+                  : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
               )}
             >
               <Radar className="size-4 shrink-0" />
@@ -121,8 +122,8 @@ export default function AppShell({
                   className={cn(
                     "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition-colors",
                     active
-                      ? "bg-blue-50 font-semibold text-[#1E3A8A]"
-                      : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                      ? "bg-blue-50 font-semibold text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-400"
+                      : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
                   )}
                 >
                   <Icon className="size-4 shrink-0" />
@@ -142,8 +143,8 @@ export default function AppShell({
               className={cn(
                 "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition-colors",
                 path.startsWith("/controlling/settings")
-                  ? "bg-blue-50 font-semibold text-[#1E3A8A]"
-                  : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                  ? "bg-blue-50 font-semibold text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-400"
+                  : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
               )}
             >
               <Settings2 className="size-4 shrink-0" />
@@ -163,7 +164,7 @@ export default function AppShell({
                 <Link
                   href={myDept.home}
                   onClick={onNavigate}
-                  className="flex items-center gap-2.5 rounded-md bg-blue-50 px-2.5 py-2 text-[13px] font-semibold text-[#1E3A8A]"
+                  className="flex items-center gap-2.5 rounded-md bg-blue-50 px-2.5 py-2 text-[13px] font-semibold text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-400"
                 >
                   <Icon className="size-4 shrink-0" />
                   <span className="truncate">{DEPT_NAV_LABELS[user.department]}</span>
@@ -174,11 +175,11 @@ export default function AppShell({
 
           <Separator />
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed">
-            <div className="font-semibold text-slate-800">Périmètre isolé</div>
-            <p className="mt-1 text-[11.5px] text-slate-500">{myDept.scope}</p>
-            <div className="mt-2.5 border-t border-slate-200/80 pt-2 text-[11px] font-medium text-slate-600">
-              Devise : <span className="font-semibold text-slate-900">TND (3 déc.)</span>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="font-semibold text-slate-800 dark:text-slate-200">Périmètre isolé</div>
+            <p className="mt-1 text-[11.5px] text-slate-500 dark:text-slate-400">{myDept.scope}</p>
+            <div className="mt-2.5 border-t border-slate-200/80 pt-2 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:text-slate-400">
+              Devise : <span className="font-semibold text-slate-900 dark:text-slate-100">TND (3 déc.)</span>
             </div>
           </div>
         </div>
@@ -187,19 +188,19 @@ export default function AppShell({
   );
 
   const renderSidebarFooter = () => (
-    <div className="border-t border-slate-200 p-3">
+    <div className="border-t border-slate-200 p-3 dark:border-slate-800">
       <div className="flex items-center gap-1.5">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md p-1.5 text-left transition-colors hover:bg-slate-100">
-              <div className="grid size-8 shrink-0 place-items-center rounded-full border border-blue-200 bg-blue-50 text-[11px] font-bold text-[#1E3A8A]">
+            <button className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md p-1.5 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800">
+              <div className="grid size-8 shrink-0 place-items-center rounded-full border border-blue-200 bg-blue-50 text-[11px] font-bold text-[#1E3A8A] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
                 {initials}
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate text-[12.5px] font-semibold text-slate-900">
+                <div className="truncate text-[12.5px] font-semibold text-slate-900 dark:text-slate-100">
                   {user.fullName}
                 </div>
-                <div className="truncate text-[11px] text-slate-500">
+                <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                   @{user.username} · {myDept.short}
                 </div>
               </div>
@@ -208,8 +209,8 @@ export default function AppShell({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" side="top" className="w-56">
             <DropdownMenuLabel>
-              <div className="font-semibold text-slate-900">{user.fullName}</div>
-              <div className="text-[11px] font-normal text-slate-500">
+              <div className="font-semibold text-slate-900 dark:text-slate-100">{user.fullName}</div>
+              <div className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
                 @{user.username} · {myDept.label}
               </div>
             </DropdownMenuLabel>
@@ -218,7 +219,7 @@ export default function AppShell({
               <form action={logoutAction} className="w-full p-0">
                 <button
                   type="submit"
-                  className="flex w-full cursor-pointer items-center gap-2 px-2.5 py-2 text-left text-xs font-medium text-rose-600"
+                  className="flex w-full cursor-pointer items-center gap-2 px-2.5 py-2 text-left text-xs font-medium text-rose-600 dark:text-rose-400"
                 >
                   <LogOut className="size-3.5" />
                   Fermer la session
@@ -234,7 +235,7 @@ export default function AppShell({
             variant="ghost"
             size="icon"
             title="Déconnexion"
-            className="size-8 text-slate-400 hover:text-rose-600"
+            className="size-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
           >
             <LogOut className="size-4" />
           </Button>
@@ -244,17 +245,17 @@ export default function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F19]">
       {/* Desktop Left Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex h-14 items-center gap-2.5 border-b border-slate-200 px-4">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:flex">
+        <div className="flex h-14 items-center gap-2.5 border-b border-slate-200 px-4 dark:border-slate-800">
           <Link href={myDept.home} className="flex items-center gap-2.5">
-            <div className="grid size-8 place-items-center rounded-md bg-[#1E3A8A] text-white shadow-xs">
+            <div className="grid size-8 place-items-center rounded-md bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600">
               <Landmark className="size-4" />
             </div>
             <div className="leading-tight">
-              <div className="text-[13.5px] font-bold tracking-tight text-slate-950">FactoTrack</div>
-              <div className="text-[10px] text-slate-500">Caisse &amp; Facturation</div>
+              <div className="text-[13.5px] font-bold tracking-tight text-slate-950 dark:text-white">FactoTrack</div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400">Caisse &amp; Facturation</div>
             </div>
           </Link>
         </div>
@@ -266,20 +267,20 @@ export default function AppShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/40"
+            className="fixed inset-0 bg-slate-950/40 dark:bg-black/65"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 flex w-64 max-w-[82vw] flex-col border-r border-slate-200 bg-white shadow-xl">
-            <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4">
+          <aside className="relative z-10 flex w-64 max-w-[82vw] flex-col border-r border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
-                <div className="grid size-8 place-items-center rounded-md bg-[#1E3A8A] text-white">
+                <div className="grid size-8 place-items-center rounded-md bg-[#1E3A8A] text-white dark:bg-blue-600">
                   <Landmark className="size-4" />
                 </div>
                 <div className="leading-tight">
-                  <div className="text-[13.5px] font-bold tracking-tight text-slate-950">
+                  <div className="text-[13.5px] font-bold tracking-tight text-slate-950 dark:text-white">
                     FactoTrack
                   </div>
-                  <div className="text-[10px] text-slate-500">Caisse &amp; Facturation</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">Caisse &amp; Facturation</div>
                 </div>
               </div>
               <Button
@@ -300,7 +301,7 @@ export default function AppShell({
 
       {/* Main Content Area */}
       <div className="flex min-h-screen flex-col lg:pl-60">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 sm:px-6">
           <div className="flex items-center gap-3">
             <Button
               type="button"
@@ -313,18 +314,19 @@ export default function AppShell({
               <Menu className="size-4" />
             </Button>
             <nav className="flex items-center gap-2 text-sm">
-              <span className="font-medium text-slate-400">FactoTrack</span>
-              <span className="text-slate-300">/</span>
-              <span className="font-semibold text-slate-900">{currentTitle}</span>
+              <span className="font-medium text-slate-400 dark:text-slate-500">FactoTrack</span>
+              <span className="text-slate-300 dark:text-slate-700">/</span>
+              <span className="font-semibold text-slate-900 dark:text-slate-100">{currentTitle}</span>
             </nav>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+            <ThemeToggle />
+            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
               Devise TND
             </span>
             <form action={logoutAction} className="lg:hidden">
-              <Button type="submit" variant="ghost" size="icon" className="size-8 text-slate-500">
+              <Button type="submit" variant="ghost" size="icon" className="size-8 text-slate-500 dark:text-slate-400">
                 <LogOut className="size-4" />
               </Button>
             </form>
@@ -338,3 +340,4 @@ export default function AppShell({
     </div>
   );
 }
+

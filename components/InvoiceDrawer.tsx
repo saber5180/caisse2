@@ -137,10 +137,10 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
 
   return (
     <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-slate-950/35" onClick={onClose} />
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-2xl animate-slide flex-col border-l border-slate-200 bg-white shadow-2xl">
+      <div className="absolute inset-0 bg-slate-950/35 dark:bg-black/65" onClick={onClose} />
+      <aside className="absolute right-0 top-0 flex h-full w-full max-w-2xl animate-slide flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         {/* Header */}
-        <div className="border-b border-slate-200 bg-[#F8FAFC] px-6 py-4">
+        <div className="border-b border-slate-200 bg-[#F8FAFC] px-6 py-4 dark:border-slate-800 dark:bg-slate-950/70">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -150,9 +150,9 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                 <WaiverBadge status={inv.waiverStatus} />
                 <ClaimCodeBadge code={inv.claimCode} label={inv.claimLabel} />
               </div>
-              <h3 className="mt-2 font-mono text-xl font-bold text-slate-950">{inv.number}</h3>
-              <div className="text-[12.5px] text-slate-600">
-                <b>{inv.clientName}</b> ({inv.clientCode}) · Chauffeur : <b>{inv.driverName || "—"}</b> {inv.driverCode && `(${inv.driverCode})`}
+              <h3 className="mt-2 font-mono text-xl font-bold text-slate-950 dark:text-white">{inv.number}</h3>
+              <div className="text-[12.5px] text-slate-600 dark:text-slate-400">
+                <b className="text-slate-900 dark:text-slate-200">{inv.clientName}</b> ({inv.clientCode}) · Chauffeur : <b className="text-slate-900 dark:text-slate-200">{inv.driverName || "—"}</b> {inv.driverCode && `(${inv.driverCode})`}
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -161,32 +161,32 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                 className="btn-ghost px-2.5 py-1.5 text-xs"
                 title="Imprimer Bordereau de Passation PDF"
               >
-                <Printer className="size-3.5 text-[#1E3A8A]" />Bordereau
+                <Printer className="size-3.5 text-[#1E3A8A] dark:text-blue-400" />Bordereau
               </button>
-              <button onClick={onClose} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-900">
+              <button onClick={onClose} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white">
                 <X className="size-5" />
               </button>
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-4 border-t border-slate-200/80 pt-3">
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-4 border-t border-slate-200/80 pt-3 dark:border-slate-800">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Montant TTC</div>
-              <div className="text-2xl font-bold tracking-tight text-slate-950 num">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Montant TTC</div>
+              <div className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white num">
                 {tnd(inv.amount)} <span className="text-sm font-medium text-slate-400">TND</span>
               </div>
               {inv.waiverStatus === "APPROVED" && inv.waiverAmount != null && (
-                <div className="text-xs font-semibold text-purple-700">Montant dérogation approuvé : {tndFull(inv.waiverAmount)}</div>
+                <div className="text-xs font-semibold text-purple-700 dark:text-purple-400">Montant dérogation approuvé : {tndFull(inv.waiverAmount)}</div>
               )}
             </div>
-            <div className="text-right text-xs text-slate-600 num">
-              <div>Facture : <b>{date(inv.date)}</b> · Éch. : <b>{date(inv.waiverStatus === "APPROVED" && inv.waiverDueDate ? inv.waiverDueDate : inv.dueDate)}</b></div>
+            <div className="text-right text-xs text-slate-600 dark:text-slate-400 num">
+              <div>Facture : <b className="text-slate-900 dark:text-slate-200">{date(inv.date)}</b> · Éch. : <b className="text-slate-900 dark:text-slate-200">{date(inv.waiverStatus === "APPROVED" && inv.waiverDueDate ? inv.waiverDueDate : inv.dueDate)}</b></div>
               <div className="mt-1 flex justify-end"><SlaPill sla={inv.sla} /></div>
             </div>
           </div>
 
           {/* Drawer Tabs */}
-          <div className="mt-3 flex gap-1 border-t border-slate-200/80 pt-3">
+          <div className="mt-3 flex gap-1 border-t border-slate-200/80 pt-3 dark:border-slate-800">
             {[
               { k: "actions", label: "Traitement & Actions" },
               { k: "waiver", label: inv.waiverStatus !== "NONE" ? "Dérogation ●" : "Dérogation Comm." },
@@ -198,7 +198,7 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                 onClick={() => setTab(t.k as typeof tab)}
                 className={clsx(
                   "rounded-md px-3 py-1.5 text-xs font-semibold transition",
-                  tab === t.k ? "bg-[#1E3A8A] text-white" : "text-slate-600 hover:bg-slate-200/70"
+                  tab === t.k ? "bg-[#1E3A8A] text-white dark:bg-blue-600" : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 )}
               >
                 {t.label}
@@ -213,31 +213,31 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
           {tab === "actions" && (
             <>
               {/* Metadata summary */}
-              <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-xs sm:grid-cols-4">
-                <div><div className="text-slate-400">Mode prévu</div><div className="font-semibold text-slate-900">{inv.paymentMode || "—"}</div></div>
+              <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/50 sm:grid-cols-4">
+                <div><div className="text-slate-400">Mode prévu</div><div className="font-semibold text-slate-900 dark:text-slate-100">{inv.paymentMode || "—"}</div></div>
                 <div>
                   <div className="text-slate-400">Retour physique</div>
-                  <div className={clsx("font-semibold", inv.physicalReturnStatus === "NON_RECU" ? "text-rose-700" : "text-emerald-700")}>
+                  <div className={clsx("font-semibold", inv.physicalReturnStatus === "NON_RECU" ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400")}>
                     {inv.physicalReturnStatus}
                   </div>
                 </div>
-                <div><div className="text-slate-400">Décharge (cachet)</div><div className="font-semibold">{inv.dechargeChecked ? "OUI ✓" : "NON ✗"}</div></div>
-                <div><div className="text-slate-400">Réception (BRV)</div><div className="font-semibold">{inv.receptionChecked ? "OUI ✓" : "NON ✗"}</div></div>
-                {inv.remark && <div className="col-span-2 sm:col-span-4 border-t border-slate-200/70 pt-2"><span className="text-slate-400">Remarque X3 : </span><span className="font-medium text-slate-800">{inv.remark}</span></div>}
+                <div><div className="text-slate-400">Décharge (cachet)</div><div className="font-semibold text-slate-900 dark:text-slate-100">{inv.dechargeChecked ? "OUI ✓" : "NON ✗"}</div></div>
+                <div><div className="text-slate-400">Réception (BRV)</div><div className="font-semibold text-slate-900 dark:text-slate-100">{inv.receptionChecked ? "OUI ✓" : "NON ✗"}</div></div>
+                {inv.remark && <div className="col-span-2 border-t border-slate-200/70 pt-2 dark:border-slate-800 sm:col-span-4"><span className="text-slate-400">Remarque X3 : </span><span className="font-medium text-slate-800 dark:text-slate-200">{inv.remark}</span></div>}
               </div>
 
               {/* Controlling Pending Waiver Banner right at top */}
               {isControlling && inv.waiverStatus === "PENDING" && (
-                <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
-                  <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-500/40 dark:bg-amber-500/10">
+                  <div className="flex items-center gap-2 text-sm font-bold text-amber-900 dark:text-amber-300">
                     <AlertTriangle className="size-4" />Dérogation Commerciale en attente d&apos;approbation
                   </div>
-                  <div className="mt-1 text-xs text-amber-900">
+                  <div className="mt-1 text-xs text-amber-900 dark:text-amber-200">
                     <b>{WAIVER_REASONS[inv.waiverReason ?? ""] ?? inv.waiverReason}</b> · Accord : <b>{inv.waiverManager}</b>
                     {inv.waiverDueDate && <> · Nouvelle échéance : <b>{date(inv.waiverDueDate)}</b></>}
                     {inv.waiverAmount != null && <> · Montant : <b>{tndFull(inv.waiverAmount)}</b></>}
                   </div>
-                  {inv.waiverNote && <div className="mt-1 text-xs italic text-amber-800">« {inv.waiverNote} »</div>}
+                  {inv.waiverNote && <div className="mt-1 text-xs italic text-amber-800 dark:text-amber-300/90">« {inv.waiverNote} »</div>}
                   <div className="mt-3 flex gap-2">
                     <button disabled={pending} onClick={() => run(() => decideCommercialWaiver(inv.number, "APPROVED"))} className="btn-success flex-1 text-xs"><Check className="size-3.5" />Approuver (débloquer)</button>
                     <button disabled={pending} onClick={() => run(() => decideCommercialWaiver(inv.number, "REJECTED"))} className="btn-danger flex-1 text-xs"><X className="size-3.5" />Refuser</button>
@@ -247,23 +247,23 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
 
               {/* Settled banner */}
               {inv.status === "PAID_SETTLED" && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
-                  <div className="text-sm font-bold text-emerald-800">Facture Payée / Soldée</div>
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+                  <div className="text-sm font-bold text-emerald-800 dark:text-emerald-300">Facture Payée / Soldée</div>
                   <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <div>Encaissée via : <b>{inv.settledBy === "CASHIER" ? "Caisse Directe" : "Imputation Sage X3"}</b></div>
                     <div>Instrument : <b>{inv.paymentInstrument || "—"}</b></div>
                     <div>Réf : <b>{inv.paymentReference || "—"}</b></div>
                     <div>RS : <b className="num">{tndFull(inv.rsAmount)}</b> ({inv.rsCertificateReceived ? "Attest. reçue" : "Sans attest."})</div>
                     <div>Avoir : <b className="num">{tndFull(inv.creditNoteAmount)}</b> {inv.creditNoteNumber && `(${inv.creditNoteNumber})`}</div>
-                    <div>Net reçu : <b className="num text-emerald-800">{tndFull(inv.netAmountReceived)}</b></div>
+                    <div>Net reçu : <b className="num text-emerald-800 dark:text-emerald-300">{tndFull(inv.netAmountReceived)}</b></div>
                   </div>
                 </div>
               )}
 
               {/* STEP 1: DISPATCH */}
               {canAct && (inv.department === "DISPATCH" || isControlling) && (
-                <section className="rounded-lg border border-slate-200 p-4 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">Dispatch manuel / Intervention Controlling</h4>
+                <section className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-400">Dispatch manuel / Intervention Controlling</h4>
                   <div className="flex gap-2">
                     <select value={dispatchTarget} onChange={(e) => setDispatchTarget(e.target.value as DeptKey)} className="input flex-1">
                       {DEPT_ORDER.filter((k) => k !== "CONTROLLING").map((k) => (
@@ -279,25 +279,25 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
 
               {/* STEP 2: FILING FOLLOW-UP (GMS ONLY) */}
               {canAct && inv.department === "FILING" && (
-                <section className="rounded-lg border border-blue-200 bg-blue-50/30 p-4 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">2. Suivi Classement (Vérification Physique GMS)</h4>
+                <section className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/30 p-4 dark:border-blue-500/30 dark:bg-blue-500/10">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-400">2. Suivi Classement (Vérification Physique GMS)</h4>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-3">
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-950/70">
                       <input type="checkbox" checked={inv.dechargeChecked} disabled={pending}
                         onChange={(e) => run(() => updateFilingCheckboxes(inv.number, e.target.checked, inv.receptionChecked))}
                         className="size-4 accent-[#1E3A8A]" />
                       <div>
-                        <div className="text-xs font-semibold text-slate-900">Décharge (Cachet magasin)</div>
-                        <div className="text-[11px] text-slate-500">Décocher si cachet absent</div>
+                        <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">Décharge (Cachet magasin)</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">Décocher si cachet absent</div>
                       </div>
                     </label>
-                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-3">
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-950/70">
                       <input type="checkbox" checked={inv.receptionChecked} disabled={pending}
                         onChange={(e) => run(() => updateFilingCheckboxes(inv.number, inv.dechargeChecked, e.target.checked))}
                         className="size-4 accent-[#1E3A8A]" />
                       <div>
-                        <div className="text-xs font-semibold text-slate-900">Réception (BRV)</div>
-                        <div className="text-[11px] text-slate-500">Bon de Réception Valorisé</div>
+                        <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">Réception (BRV)</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">Bon de Réception Valorisé</div>
                       </div>
                     </label>
                   </div>
@@ -321,9 +321,9 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
               {canAct && inv.department === "COLLECTION" && (
                 <div className="space-y-4">
                   {/* Mandatory Driver Follow-up */}
-                  <section className="rounded-lg border border-amber-200 bg-amber-50/40 p-4 space-y-2.5">
+                  <section className="space-y-2.5 rounded-lg border border-amber-200 bg-amber-50/40 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
                     <div className="flex items-center justify-between">
-                      <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
+                      <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-900 dark:text-amber-300">
                         <Truck className="size-3.5" />Suivi Chauffeur obligatoire : {inv.driverName || "Non assigné"} {inv.driverCode && `(${inv.driverCode})`}
                       </h4>
                       {inv.driverAlert && <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">ALERTE NON_RECU</span>}
@@ -331,7 +331,7 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                     <textarea value={driverNote} onChange={(e) => setDriverNote(e.target.value)} placeholder="Compte-rendu d'appel chauffeur, date de régularisation promise…" className="input min-h-16" />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {inv.physicalReturnStatus === "NON_RECU" && (
-                        <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                        <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                           <input type="checkbox" checked={markRecu} onChange={(e) => setMarkRecu(e.target.checked)} className="size-3.5 accent-[#1E3A8A]" />
                           Marquer la copie physique comme REÇUE
                         </label>
@@ -344,8 +344,8 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
 
                   {/* Routing actions */}
                   {inv.customerType === "GMS" ? (
-                    <section className="rounded-lg border border-slate-200 p-4 space-y-2.5">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Régularisation GMS</h4>
+                    <section className="space-y-2.5 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Régularisation GMS</h4>
                       <div className="flex flex-wrap gap-2">
                         <button disabled={pending} onClick={() => run(() => collectionTransfer(inv.number, "FILING"), true)} className="btn-primary flex-1 text-xs">
                           Régularisée → Suivi Classement
@@ -357,39 +357,39 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                     </section>
                   ) : (
                     /* DIRECT LINK TO CASHIER (NO STEP 7!) */
-                    <section className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
-                      <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
+                    <section className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                      <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
                         <Wallet className="size-3.5" />Lien Direct Caisse (Client Divers · Sans Étape 7)
                       </h4>
                       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                         <div>
-                          <label className="text-[11px] font-medium text-slate-600">Mode d&apos;encaissement</label>
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Mode d&apos;encaissement</label>
                           <select value={instrument} onChange={(e) => setInstrument(e.target.value)} className="input mt-1">
                             {PAYMENT_INSTRUMENTS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label className="text-[11px] font-medium text-slate-600">Réf. Chèque / Bordereau</label>
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Réf. Chèque / Bordereau</label>
                           <input value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="ex. CHQ-4412" className="input mt-1" />
                         </div>
                         <div>
-                          <label className="text-[11px] font-medium text-slate-600">Retenue Source (RS)</label>
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Retenue Source (RS)</label>
                           <input value={rsVal} onChange={(e) => setRsVal(e.target.value)} className="input mt-1 num" />
                         </div>
                         <div>
-                          <label className="text-[11px] font-medium text-slate-600">N° Avoir (optionnel)</label>
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">N° Avoir (optionnel)</label>
                           <input value={cnNum} onChange={(e) => setCnNum(e.target.value)} placeholder="AV2026-…" className="input mt-1" />
                         </div>
                         <div>
-                          <label className="text-[11px] font-medium text-slate-600">Montant Avoir (TND)</label>
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Montant Avoir (TND)</label>
                           <input value={cnAmt} onChange={(e) => setCnAmt(e.target.value)} className="input mt-1 num" />
                         </div>
                         <div>
-                          <label className="text-[11px] font-medium text-slate-600">Net Encaissé (TND)</label>
-                          <div className="mt-1 rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-bold text-emerald-800 num">{tnd(computedNet)}</div>
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Net Encaissé (TND)</label>
+                          <div className="mt-1 rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-bold text-emerald-800 num dark:border-emerald-500/40 dark:bg-slate-950 dark:text-emerald-300">{tnd(computedNet)}</div>
                         </div>
                       </div>
-                      <label className="flex items-center gap-2 text-xs text-slate-700">
+                      <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
                         <input type="checkbox" checked={rsCert} onChange={(e) => setRsCert(e.target.checked)} className="size-3.5 accent-[#1E3A8A]" />
                         Attestation de Retenue à la Source (RS) reçue
                       </label>
@@ -407,8 +407,8 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                   )}
 
                   {/* Send to Claims */}
-                  <section className="rounded-lg border border-slate-200 p-3.5 flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-700">Litige marchandise / prix ?</span>
+                  <section className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-3.5 dark:border-slate-800">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Litige marchandise / prix ?</span>
                     <select value={claimCode} onChange={(e) => setClaimCode(e.target.value)} className="input w-48">
                       {Object.values(CLAIM_CODES).map((c) => <option key={c.code} value={c.code}>{c.code} — {c.label}</option>)}
                     </select>
@@ -421,31 +421,31 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
 
               {/* STEP 4: CLAIMS DEPARTMENT */}
               {canAct && inv.department === "CLAIMS" && (
-                <section className="rounded-lg border border-rose-200 bg-rose-50/30 p-4 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-rose-900">4. Traitement Réclamation (Codes Sage X3)</h4>
+                <section className="space-y-3 rounded-lg border border-rose-200 bg-rose-50/30 p-4 dark:border-rose-500/30 dark:bg-rose-500/10">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-rose-900 dark:text-rose-300">4. Traitement Réclamation (Codes Sage X3)</h4>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-2.5">
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-950/70">
                       <input type="checkbox" checked={claimForm} onChange={(e) => setClaimForm(e.target.checked)} className="size-4 accent-[#1E3A8A]" />
-                      <span className="text-xs font-semibold">1. Fiche de réclamation reçue *</span>
+                      <span className="text-xs font-semibold dark:text-slate-100">1. Fiche de réclamation reçue *</span>
                     </label>
-                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-2.5">
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-950/70">
                       <input type="checkbox" checked={signedCopy} onChange={(e) => setSignedCopy(e.target.checked)} className="size-4 accent-[#1E3A8A]" />
-                      <span className="text-xs font-semibold">2. Copie facture signée &amp; cachetée *</span>
+                      <span className="text-xs font-semibold dark:text-slate-100">2. Copie facture signée &amp; cachetée *</span>
                     </label>
                   </div>
                   <div className="grid gap-2.5 sm:grid-cols-3">
                     <div>
-                      <label className="text-[11px] font-medium text-slate-600">Code Sage X3</label>
+                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Code Sage X3</label>
                       <select value={claimCode} onChange={(e) => setClaimCode(e.target.value)} className="input mt-1">
                         {Object.values(CLAIM_CODES).map((c) => <option key={c.code} value={c.code}>{c.code} — {c.label}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="text-[11px] font-medium text-slate-600">N° Avoir Sage X3</label>
+                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">N° Avoir Sage X3</label>
                       <input value={cnNum} onChange={(e) => setCnNum(e.target.value)} placeholder="AV2026-…" className="input mt-1" />
                     </div>
                     <div>
-                      <label className="text-[11px] font-medium text-slate-600">Montant Avoir (TND)</label>
+                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Montant Avoir (TND)</label>
                       <input value={cnAmt} onChange={(e) => setCnAmt(e.target.value)} className="input mt-1 num" />
                     </div>
                   </div>
@@ -479,33 +479,33 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                     )}
                   </div>
                   {(!inv.claimFormReceived || !inv.signedInvoiceCopyReceived) && (
-                    <p className="text-[11px] text-rose-700">Enregistrez d&apos;abord les 2 cases obligatoires cochées pour activer la clôture.</p>
+                    <p className="text-[11px] text-rose-700 dark:text-rose-400">Enregistrez d&apos;abord les 2 cases obligatoires cochées pour activer la clôture.</p>
                   )}
                 </section>
               )}
 
               {/* STEP 5: PROCESSING (GMS Audit Facture vs BRV) */}
               {canAct && inv.department === "PROCESSING" && (
-                <section className="rounded-lg border border-blue-200 bg-blue-50/30 p-4 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">5. Audit Ligne par Ligne &amp; Montant (Facture X3 vs BRV)</h4>
+                <section className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/30 p-4 dark:border-blue-500/30 dark:bg-blue-500/10">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-400">5. Audit Ligne par Ligne &amp; Montant (Facture X3 vs BRV)</h4>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <div className="text-[11px] font-medium text-slate-500">Montant Référence (TTC / Dérog.)</div>
-                      <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold num">{tnd(effectiveGross)} TND</div>
+                      <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Montant Référence (TTC / Dérog.)</div>
+                      <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold num dark:border-slate-700 dark:bg-slate-950 dark:text-white">{tnd(effectiveGross)} TND</div>
                     </div>
                     <div>
-                      <label className="text-[11px] font-medium text-slate-600">Montant BRV Validé (TND)</label>
+                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Montant BRV Validé (TND)</label>
                       <input value={brv} onChange={(e) => setBrv(e.target.value)} className="input mt-1 font-semibold num" />
                     </div>
                   </div>
                   {brvEcart != null && (
                     <div className={clsx("flex items-center justify-between rounded-md border px-3 py-2 text-xs font-semibold",
-                      brvEcart === 0 ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800")}>
+                      brvEcart === 0 ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300" : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300")}>
                       <span>Écart calculé (Facture − BRV)</span>
                       <span className="text-sm num">{tndFull(brvEcart)}</span>
                     </div>
                   )}
-                  <label className="flex items-center gap-2 text-xs font-medium text-slate-800">
+                  <label className="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
                     <input type="checkbox" checked={lineAudit} onChange={(e) => setLineAudit(e.target.checked)} className="size-4 accent-[#1E3A8A]" />
                     Audit ligne par ligne validé (prête pour Facture Consolidée)
                   </label>
@@ -524,15 +524,15 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                       </>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-500">Pour consolider : sélectionnez plusieurs factures validées du même client GMS dans le tableau et cliquez « Créer Facture Consolidée ».</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Pour consolider : sélectionnez plusieurs factures validées du même client GMS dans le tableau et cliquez « Créer Facture Consolidée ».</p>
                 </section>
               )}
 
               {/* STEP 6: PAYMENT PREPARATION — Report customer issue */}
               {canAct && inv.department === "PAYMENT_PREP" && (
-                <section className="rounded-lg border border-purple-200 bg-purple-50/30 p-4 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-purple-900">6. Incident signalé par le client GMS</h4>
-                  <p className="text-xs text-slate-600">Le Relevé Général <b>{inv.statementNumber}</b> et le compte à rebours 15j se gèrent depuis le panneau des Relevés Généraux. Si le client signale un problème sur cette facture, renvoyez-la immédiatement :</p>
+                <section className="space-y-3 rounded-lg border border-purple-200 bg-purple-50/30 p-4 dark:border-purple-500/30 dark:bg-purple-500/10">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-purple-900 dark:text-purple-300">6. Incident signalé par le client GMS</h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">Le Relevé Général <b>{inv.statementNumber}</b> et le compte à rebours 15j se gèrent depuis le panneau des Relevés Généraux. Si le client signale un problème sur cette facture, renvoyez-la immédiatement :</p>
                   <div className="flex gap-2">
                     <select value={issueTarget} onChange={(e) => setIssueTarget(e.target.value as typeof issueTarget)} className="input w-48">
                       <option value="CLAIMS">4. Réclamations</option>
@@ -549,35 +549,35 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
 
               {/* STEP 7: SAGE X3 POSTING (RS, Credit Notes, Net, RS Cert Checkbox) */}
               {canAct && inv.department === "POSTING" && (
-                <section className="rounded-lg border border-emerald-200 bg-emerald-50/30 p-4 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-900">7. Imputation Sage X3 · Retenue à la Source (RS) &amp; Avoir</h4>
+                <section className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/30 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">7. Imputation Sage X3 · Retenue à la Source (RS) &amp; Avoir</h4>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     <div>
-                      <div className="text-[11px] font-medium text-slate-500">Montant Brut (TND)</div>
-                      <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold num">{tnd(effectiveGross)}</div>
+                      <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Montant Brut (TND)</div>
+                      <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold num dark:border-slate-700 dark:bg-slate-950 dark:text-white">{tnd(effectiveGross)}</div>
                     </div>
                     <div>
-                      <label className="text-[11px] font-medium text-slate-600">Retenue Source RS (TND)</label>
+                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Retenue Source RS (TND)</label>
                       <input value={rsVal} onChange={(e) => setRsVal(e.target.value)} className="input mt-1 num" />
                     </div>
                     <div>
-                      <label className="text-[11px] font-medium text-slate-600">Montant Avoir (TND)</label>
+                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Montant Avoir (TND)</label>
                       <input value={cnAmt} onChange={(e) => setCnAmt(e.target.value)} className="input mt-1 num" />
                     </div>
                     <div>
-                      <label className="text-[11px] font-medium text-slate-600">N° Avoir</label>
+                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">N° Avoir</label>
                       <input value={cnNum} onChange={(e) => setCnNum(e.target.value)} placeholder="AV2026-…" className="input mt-1" />
                     </div>
                     <div>
-                      <label className="text-[11px] font-medium text-slate-600">Réf. Traite / Chèque</label>
+                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Réf. Traite / Chèque</label>
                       <input value={payRef} onChange={(e) => setPayRef(e.target.value)} className="input mt-1" />
                     </div>
                     <div>
-                      <div className="text-[11px] font-medium text-slate-500">Montant Net Reçu (TND)</div>
-                      <div className="mt-1 rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-bold text-emerald-800 num">{tnd(computedNet)}</div>
+                      <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Montant Net Reçu (TND)</div>
+                      <div className="mt-1 rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-bold text-emerald-800 num dark:border-emerald-500/40 dark:bg-slate-950 dark:text-emerald-300">{tnd(computedNet)}</div>
                     </div>
                   </div>
-                  <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
+                  <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-200">
                     <input type="checkbox" checked={rsCert} onChange={(e) => setRsCert(e.target.checked)} className="size-4 accent-[#1E3A8A]" />
                     Attestation de Retenue à la Source (RS) reçue
                   </label>
@@ -600,10 +600,10 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
           {tab === "waiver" && (
             <div className="space-y-4">
               {inv.waiverStatus !== "NONE" && (
-                <div className={clsx("rounded-lg border p-4 text-xs space-y-1.5",
-                  inv.waiverStatus === "APPROVED" ? "border-purple-200 bg-purple-50 text-purple-950"
-                    : inv.waiverStatus === "PENDING" ? "border-amber-300 bg-amber-50 text-amber-950"
-                    : "border-rose-200 bg-rose-50 text-rose-950")}>
+                <div className={clsx("space-y-1.5 rounded-lg border p-4 text-xs",
+                  inv.waiverStatus === "APPROVED" ? "border-purple-200 bg-purple-50 text-purple-950 dark:border-purple-500/30 dark:bg-purple-500/10 dark:text-purple-200"
+                    : inv.waiverStatus === "PENDING" ? "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                    : "border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200")}>
                   <div className="flex items-center justify-between">
                     <span className="font-bold">Statut actuel</span>
                     <WaiverBadge status={inv.waiverStatus} />
@@ -617,8 +617,8 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                     Demandée par {inv.waiverRequestedBy}{inv.waiverApprovedBy ? ` · Décision par ${inv.waiverApprovedBy} (${dateTime(inv.waiverApprovedAt)})` : ""}
                   </div>
                   {isControlling && inv.waiverStatus === "PENDING" && (
-                    <div className="mt-3 space-y-2 border-t border-amber-200 pt-3">
-                      <input value={wCtrlNote} onChange={(e) => setWCtrlNote(e.target.value)} placeholder="Commentaire Controlling (optionnel)…" className="input bg-white" />
+                    <div className="mt-3 space-y-2 border-t border-amber-200 pt-3 dark:border-amber-500/30">
+                      <input value={wCtrlNote} onChange={(e) => setWCtrlNote(e.target.value)} placeholder="Commentaire Controlling (optionnel)…" className="input bg-white dark:bg-slate-950" />
                       <div className="flex gap-2">
                         <button disabled={pending} onClick={() => run(() => decideCommercialWaiver(inv.number, "APPROVED", wCtrlNote))} className="btn-success flex-1 text-xs">
                           <ShieldCheck className="size-3.5" />Approuver la dérogation
@@ -633,33 +633,33 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
               )}
 
               {canRequestWaiver ? (
-                <section className="rounded-lg border border-slate-200 p-4 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">
+                <section className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-400">
                     {inv.waiverStatus === "NONE" ? "Activer une Dérogation Commerciale" : "Mettre à jour la demande de dérogation"}
                   </h4>
                   <div className="space-y-2.5">
                     <div>
-                      <label className="text-xs font-medium text-slate-700">1. Motif obligatoire *</label>
+                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">1. Motif obligatoire *</label>
                       <select value={wReason} onChange={(e) => setWReason(e.target.value)} className="input mt-1">
                         {Object.entries(WAIVER_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-700">2. Nom du Responsable Commercial ayant donné l&apos;accord *</label>
+                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">2. Nom du Responsable Commercial ayant donné l&apos;accord *</label>
                       <input value={wManager} onChange={(e) => setWManager(e.target.value)} placeholder="ex. M. Tarek Bouslama (Dir. Commercial)" className="input mt-1" />
                     </div>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="text-xs font-medium text-slate-700">3a. Nouvelle date d&apos;échéance</label>
+                        <label className="text-xs font-medium text-slate-700 dark:text-slate-300">3a. Nouvelle date d&apos;échéance</label>
                         <input type="date" value={wDue} onChange={(e) => setWDue(e.target.value)} className="input mt-1" />
                       </div>
                       <div>
-                        <label className="text-xs font-medium text-slate-700">3b. Montant approuvé (TND)</label>
+                        <label className="text-xs font-medium text-slate-700 dark:text-slate-300">3b. Montant approuvé (TND)</label>
                         <input value={wAmount} onChange={(e) => setWAmount(e.target.value)} placeholder={String(inv.amount)} className="input mt-1 num" />
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-700">Note justificative obligatoire *</label>
+                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Note justificative obligatoire *</label>
                       <textarea value={wNote} onChange={(e) => setWNote(e.target.value)} placeholder="Détail de l'accord direction / commercial…" className="input mt-1 min-h-20" />
                     </div>
                   </div>
@@ -676,7 +676,7 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                   </button>
                 </section>
               ) : (
-                <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
                   La demande de dérogation commerciale est ouverte aux départements Dispatch, Recouvrement, Traitement, Préparation Règlement et Controlling.
                 </p>
               )}
@@ -686,8 +686,8 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
           {/* TAB 3: DIRECT ATTACHMENTS */}
           {tab === "files" && (
             <div className="space-y-4">
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
-                <div className="text-xs font-bold text-slate-800">Ajouter une pièce jointe (PDF / Photo · max 4 Mo)</div>
+              <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Ajouter une pièce jointe (PDF / Photo · max 4 Mo)</div>
                 <div className="flex flex-wrap gap-2">
                   <select value={attCat} onChange={(e) => setAttCat(e.target.value)} className="input flex-1">
                     {Object.entries(ATTACHMENT_CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -700,23 +700,23 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
               </div>
 
               {!extras ? (
-                <div className="h-20 animate-pulse rounded-md bg-slate-100" />
+                <div className="h-20 animate-pulse rounded-md bg-slate-100 dark:bg-slate-800" />
               ) : extras.attachments.length === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-500">Aucune pièce jointe sur cette facture.</p>
+                <p className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">Aucune pièce jointe sur cette facture.</p>
               ) : (
-                <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
                   {extras.attachments.map((a) => (
                     <div key={a.id} className="flex items-center gap-3 p-3 text-xs">
-                      <Paperclip className="size-4 shrink-0 text-[#1E3A8A]" />
+                      <Paperclip className="size-4 shrink-0 text-[#1E3A8A] dark:text-blue-400" />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate font-semibold text-slate-900">{a.fileName}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="truncate font-semibold text-slate-900 dark:text-slate-100">{a.fileName}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
                           {ATTACHMENT_CATEGORIES[a.category] ?? a.category} · {(a.sizeBytes / 1024).toFixed(0)} Ko · {a.uploadedBy} · {dateTime(a.createdAt)}
                         </div>
                       </div>
                       <a href={a.dataUrl} download={a.fileName} className="btn-ghost px-2 py-1 text-[11px]"><Download className="size-3" />Ouvrir</a>
                       {(isControlling || a.department === user.department) && (
-                        <button disabled={pending} onClick={() => run(() => deleteAttachment(a.id))} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+                        <button disabled={pending} onClick={() => run(() => deleteAttachment(a.id))} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400">
                           <Trash2 className="size-3.5" />
                         </button>
                       )}
@@ -730,25 +730,25 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
           {/* TAB 4: AUDIT TRAIL */}
           {tab === "audit" && (
             <div>
-              <h4 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
+              <h4 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                 <History className="size-3.5" />Piste d&apos;audit complète horodatée
               </h4>
               {!extras ? (
-                <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded bg-slate-100" />)}</div>
+                <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />)}</div>
               ) : (
-                <ol className="relative space-y-3 border-l-2 border-slate-200 pl-4">
+                <ol className="relative space-y-3 border-l-2 border-slate-200 pl-4 dark:border-slate-800">
                   {extras.logs.map((l) => (
                     <li key={l.id} className="relative">
-                      <span className="absolute -left-[21px] top-1 size-2.5 rounded-full bg-[#1E3A8A] ring-4 ring-white" />
+                      <span className="absolute -left-[21px] top-1 size-2.5 rounded-full bg-[#1E3A8A] ring-4 ring-white dark:bg-blue-500 dark:ring-slate-900" />
                       <div className="flex items-baseline justify-between gap-2 text-xs">
-                        <span className="font-semibold text-slate-900">{ACTION_LABELS[l.action] ?? l.action}</span>
-                        <span className="shrink-0 text-[11px] text-slate-400 num">{dateTime(l.createdAt)}</span>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">{ACTION_LABELS[l.action] ?? l.action}</span>
+                        <span className="shrink-0 text-[11px] text-slate-400 num dark:text-slate-500">{dateTime(l.createdAt)}</span>
                       </div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
                         Par <b>{l.userName}</b> {l.userDept && `(${l.userDept})`}
                         {l.fromDept && l.toDept && l.fromDept !== l.toDept && <> · {l.fromDept} → {l.toDept}</>}
                       </div>
-                      {l.details && <div className="mt-1 rounded bg-slate-50 px-2.5 py-1.5 text-[11.5px] text-slate-700">{l.details}</div>}
+                      {l.details && <div className="mt-1 rounded bg-slate-50 px-2.5 py-1.5 text-[11.5px] text-slate-700 dark:bg-slate-950/70 dark:text-slate-300">{l.details}</div>}
                     </li>
                   ))}
                 </ol>
