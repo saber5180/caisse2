@@ -201,7 +201,10 @@ export default function LoginShowcase() {
                     strokeDasharray="36 204"
                     filter="url(#beamGlow)"
                     style={{
-                      animation: `circuit-flow ${isActive ? "1.8s" : "3.4s"} linear infinite`,
+                      animationName: "circuit-flow",
+                      animationDuration: isActive ? "1.8s" : "3.4s",
+                      animationTimingFunction: "linear",
+                      animationIterationCount: "infinite",
                       animationDelay: node.beamDelay,
                       opacity: activeNode !== null && !isActive ? 0.3 : 1,
                     }}
@@ -217,11 +220,23 @@ export default function LoginShowcase() {
               {/* Expanding Pulse Ring Aura */}
               <div
                 className="absolute size-36 rounded-full border border-blue-400/35"
-                style={{ animation: "pulse-ring 3.6s ease-out infinite" }}
+                style={{
+                  animationName: "pulse-ring",
+                  animationDuration: "3.6s",
+                  animationTimingFunction: "ease-out",
+                  animationIterationCount: "infinite",
+                  animationDelay: "0s",
+                }}
               />
               <div
                 className="absolute size-36 rounded-full border border-sky-400/20"
-                style={{ animation: "pulse-ring 3.6s ease-out infinite 1.8s" }}
+                style={{
+                  animationName: "pulse-ring",
+                  animationDuration: "3.6s",
+                  animationTimingFunction: "ease-out",
+                  animationIterationCount: "infinite",
+                  animationDelay: "1.8s",
+                }}
               />
 
               {/* Stacked Glass Depth Plates */}
@@ -248,7 +263,10 @@ export default function LoginShowcase() {
                 key={node.id}
                 className={`absolute z-20 ${node.positionClass}`}
                 style={{
-                  animation: `float-slow 5.5s ease-in-out infinite`,
+                  animationName: "float-slow",
+                  animationDuration: "5.5s",
+                  animationTimingFunction: "ease-in-out",
+                  animationIterationCount: "infinite",
                   animationDelay: node.delay,
                 }}
               >
@@ -313,3 +331,4 @@ export default function LoginShowcase() {
     </div>
   );
 }
+
