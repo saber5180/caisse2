@@ -1,0 +1,315 @@
+"use client";
+
+import { useState } from "react";
+import {
+  FileCheck2,
+  Landmark,
+  Layers,
+  Lock,
+  Radar,
+  ShieldCheck,
+  Wallet,
+  Workflow,
+} from "lucide-react";
+
+type SatelliteNode = {
+  id: number;
+  title: string;
+  subtitle: string;
+  icon: typeof FileCheck2;
+  positionClass: string;
+  delay: string;
+  beamDelay: string;
+  path: string;
+};
+
+const SATELLITES: SatelliteNode[] = [
+  {
+    id: 0,
+    title: "Suivi Documentaire",
+    subtitle: "Contrôle & pièces",
+    icon: FileCheck2,
+    positionClass: "top-[12%] left-[1%] xl:left-[-2%]",
+    delay: "0s",
+    beamDelay: "0s",
+    path: "M 95 115 C 175 115, 190 215, 250 250",
+  },
+  {
+    id: 1,
+    title: "Routage Métier",
+    subtitle: "Flux automatisé",
+    icon: Workflow,
+    positionClass: "top-[12%] right-[1%] xl:right-[-2%]",
+    delay: "1.1s",
+    beamDelay: "0.85s",
+    path: "M 405 115 C 325 115, 310 215, 250 250",
+  },
+  {
+    id: 2,
+    title: "Caisse & Trésorerie",
+    subtitle: "Règlements directs",
+    icon: Wallet,
+    positionClass: "bottom-[12%] left-[1%] xl:left-[-2%]",
+    delay: "2.2s",
+    beamDelay: "1.7s",
+    path: "M 95 385 C 175 385, 190 285, 250 250",
+  },
+  {
+    id: 3,
+    title: "Tour de Contrôle",
+    subtitle: "Supervision globale",
+    icon: Radar,
+    positionClass: "bottom-[12%] right-[1%] xl:right-[-2%]",
+    delay: "0.6s",
+    beamDelay: "2.55s",
+    path: "M 405 385 C 325 385, 310 285, 250 250",
+  },
+];
+
+export default function LoginShowcase() {
+  const [spot, setSpot] = useState({ x: 50, y: 46 });
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const [activeNode, setActiveNode] = useState<number | null>(null);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+    const nx = (xPct - 50) / 50; // -1 to 1
+    const ny = (yPct - 50) / 50; // -1 to 1
+    setSpot({ x: xPct, y: yPct });
+    setTilt({
+      rx: Math.max(-5, Math.min(5, -ny * 5)),
+      ry: Math.max(-5, Math.min(5, nx * 5)),
+    });
+  };
+
+  const handleMouseLeave = () => {
+    setSpot({ x: 50, y: 46 });
+    setTilt({ rx: 0, ry: 0 });
+    setActiveNode(null);
+  };
+
+  return (
+    <div
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className="relative hidden flex-col justify-between overflow-hidden bg-[#050914] p-10 text-white select-none lg:flex xl:p-12"
+    >
+      {/* Dynamic Cursor-Following Spotlight */}
+      <div
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          background: `radial-gradient(520px circle at ${spot.x}% ${spot.y}%, rgba(37, 99, 235, 0.22), transparent 65%)`,
+        }}
+      />
+
+      {/* Ambient Sapphire & Indigo Corner Glows */}
+      <div
+        className="pointer-events-none absolute -right-28 -top-28 size-[540px] rounded-full opacity-40 blur-[120px]"
+        style={{ background: "radial-gradient(circle, #1E3A8A 0%, transparent 70%)" }}
+      />
+      <div
+        className="pointer-events-none absolute -bottom-32 -left-24 size-[480px] rounded-full opacity-30 blur-[120px]"
+        style={{ background: "radial-gradient(circle, #1D4ED8 0%, transparent 70%)" }}
+      />
+
+      {/* Radial-Masked Micro Dot-Grid */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage: "radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px)",
+          backgroundSize: "24px 24px",
+          maskImage: "radial-gradient(ellipse at center, black 35%, transparent 80%)",
+          WebkitMaskImage: "radial-gradient(ellipse at center, black 35%, transparent 80%)",
+        }}
+      />
+
+      {/* Minimal Top Status Bar */}
+      <div className="relative z-10 flex items-center justify-between">
+        <span className="text-[10.5px] font-semibold tracking-[0.2em] text-blue-200/70">
+          ARCHITECTURE SÉCURISÉE
+        </span>
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-md">
+          <span className="relative flex size-2">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
+          </span>
+          Synchronisation ERP active
+        </div>
+      </div>
+
+      {/* Interactive 3D Glass Vault & Animated Circuit Centerpiece */}
+      <div className="relative z-10 my-auto flex flex-1 items-center justify-center py-6">
+        <div
+          className="relative aspect-square w-full max-w-[500px] transition-transform duration-300 ease-out"
+          style={{
+            transform: `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+          }}
+        >
+          {/* Outer Rotating Dashed Orbital Ring */}
+          <div className="pointer-events-none absolute inset-[6%] rounded-full border border-dashed border-blue-400/20 animate-[spin_48s_linear_infinite]">
+            <span className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 rounded-full bg-blue-400 shadow-[0_0_12px_#60a5fa]" />
+            <span className="absolute -bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-sky-300 shadow-[0_0_10px_#7dd3fc]" />
+          </div>
+
+          {/* Inner Counter-Rotating Precision Ring */}
+          <div className="pointer-events-none absolute inset-[17%] rounded-full border border-white/10 animate-[spin_32s_linear_infinite_reverse]">
+            <span className="absolute left-1/2 top-0 h-2.5 w-px -translate-x-1/2 bg-blue-300/60" />
+            <span className="absolute bottom-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-blue-300/60" />
+            <span className="absolute left-0 top-1/2 h-px w-2.5 -translate-y-1/2 bg-blue-300/60" />
+            <span className="absolute right-0 top-1/2 h-px w-2.5 -translate-y-1/2 bg-blue-300/60" />
+          </div>
+
+          {/* SVG Animated Light-Beam Circuit Traces */}
+          <svg
+            className="pointer-events-none absolute inset-0 size-full"
+            viewBox="0 0 500 500"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="beamGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.1" />
+                <stop offset="50%" stopColor="#93c5fd" stopOpacity="1" />
+                <stop offset="100%" stopColor="#2563eb" stopOpacity="0.2" />
+              </linearGradient>
+              <filter id="beamGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="2.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            {SATELLITES.map((node) => {
+              const isActive = activeNode === node.id;
+              return (
+                <g key={node.id}>
+                  <path
+                    d={node.path}
+                    stroke={isActive ? "rgba(96, 165, 250, 0.55)" : "rgba(148, 163, 184, 0.18)"}
+                    strokeWidth={isActive ? 1.8 : 1.1}
+                    className="transition-all duration-300"
+                  />
+                  <path
+                    d={node.path}
+                    stroke="url(#beamGrad)"
+                    strokeWidth={isActive ? 3 : 2}
+                    strokeLinecap="round"
+                    strokeDasharray="36 204"
+                    filter="url(#beamGlow)"
+                    style={{
+                      animation: `circuit-flow ${isActive ? "1.8s" : "3.4s"} linear infinite`,
+                      animationDelay: node.beamDelay,
+                      opacity: activeNode !== null && !isActive ? 0.3 : 1,
+                    }}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+
+          {/* Central 3D Multi-Layered Glass Vault Core */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="relative flex items-center justify-center">
+              {/* Expanding Pulse Ring Aura */}
+              <div
+                className="absolute size-36 rounded-full border border-blue-400/35"
+                style={{ animation: "pulse-ring 3.6s ease-out infinite" }}
+              />
+              <div
+                className="absolute size-36 rounded-full border border-sky-400/20"
+                style={{ animation: "pulse-ring 3.6s ease-out infinite 1.8s" }}
+              />
+
+              {/* Stacked Glass Depth Plates */}
+              <div className="absolute size-36 rotate-6 rounded-3xl border border-blue-400/15 bg-blue-500/[0.04]" />
+              <div className="absolute size-32 -rotate-3 rounded-3xl border border-white/15 bg-white/[0.04]" />
+
+              {/* Front Specular Vault Medallion */}
+              <div className="relative flex size-28 flex-col items-center justify-center gap-1.5 rounded-3xl border border-white/25 bg-gradient-to-b from-white/[0.14] to-white/[0.03] shadow-[0_24px_60px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.35)] backdrop-blur-xl">
+                <Landmark className="size-11 stroke-[1.6] text-white drop-shadow-[0_0_18px_rgba(96,165,250,0.65)]" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-blue-300/25 bg-blue-500/20 px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] text-blue-100">
+                  <ShieldCheck className="size-2.5 text-sky-300" />
+                  CORE
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 4 Interactive Floating Frosted-Glass Satellites */}
+          {SATELLITES.map((node) => {
+            const Icon = node.icon;
+            const isActive = activeNode === node.id;
+            return (
+              <div
+                key={node.id}
+                className={`absolute z-20 ${node.positionClass}`}
+                style={{
+                  animation: `float-slow 5.5s ease-in-out infinite`,
+                  animationDelay: node.delay,
+                }}
+              >
+                <div
+                  onMouseEnter={() => setActiveNode(node.id)}
+                  onMouseLeave={() => setActiveNode(null)}
+                  className={`flex cursor-default items-center gap-3 rounded-xl border px-3.5 py-2.5 shadow-xl shadow-black/40 backdrop-blur-md transition-all duration-300 ${
+                    isActive
+                      ? "-translate-y-1 border-blue-400/50 bg-[#101C38]/90 shadow-blue-950/60"
+                      : "border-white/15 bg-[#0B1326]/75 hover:-translate-y-1 hover:border-blue-400/50 hover:bg-[#101C38]/90"
+                  }`}
+                >
+                  <div
+                    className={`grid size-9 shrink-0 place-items-center rounded-lg border transition-colors duration-300 ${
+                      isActive
+                        ? "border-blue-300/50 bg-blue-600/40 text-white shadow-[0_0_16px_rgba(59,130,246,0.5)]"
+                        : "border-blue-400/25 bg-[#1E3A8A]/45 text-blue-200"
+                    }`}
+                  >
+                    <Icon className="size-4" />
+                  </div>
+                  <div className="leading-tight">
+                    <div className="whitespace-nowrap text-[12.5px] font-semibold text-white">
+                      {node.title}
+                    </div>
+                    <div className="whitespace-nowrap text-[10.5px] text-slate-400">
+                      {node.subtitle}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bottom Editorial Caption & Capability Chips */}
+      <div className="relative z-10 space-y-4 border-t border-white/10 pt-6">
+        <div className="max-w-lg space-y-1.5">
+          <p className="text-lg font-medium leading-snug tracking-tight text-white">
+            Maîtrisez chaque étape du cycle de facturation et d’encaissement.
+          </p>
+          <p className="text-xs leading-relaxed text-slate-400">
+            Architecture cloisonnée par service, validation des dérogations et piste d’audit intégrale.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-sm">
+            <Lock className="size-3 text-blue-300" />
+            Isolation par service
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-sm">
+            <ShieldCheck className="size-3 text-blue-300" />
+            Piste d’audit
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-sm">
+            <Layers className="size-3 text-blue-300" />
+            Double circuit GMS &amp; Divers
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
