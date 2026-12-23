@@ -1205,6 +1205,32 @@ export async function toggleUserActive(id: string): Promise<Result> {
   } catch (e) { return fail(e); }
 }
 
+export async function resetDepartmentUserPassword(id: string, newPassword: string): Promise<Result> {
+  try {
+    const user = await requireUser();
+    if (user.department !== "CONTROLLING") throw new Error("Réservé au Controlling.");
+    if (newPassword.length < 6) throw new Error("Le mot de passe doit contenir au moins 6 caractères.");
+    const target = await prisma.user.findUnique({ where: { id } });
+    if (!target) throw new Error("Utilisateur introuvable.");
+    await prisma.user.update({ where: { id }, data: { passwordHash: hashPassword(newPassword) } });
+    refresh();
+    return { ok: true, message: `Mot de passe de « ${target.username} » modifié.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function deleteDepartmentUser(id: string): Promise<Result> {
+  try {
+    const user = await requireUser();
+    if (user.department !== "CONTROLLING") throw new Error("Réservé au Controlling.");
+    if (id === user.id) throw new Error("Vous ne pouvez pas supprimer votre propre compte.");
+    const target = await prisma.user.findUnique({ where: { id } });
+    if (!target) throw new Error("Utilisateur introuvable.");
+    await prisma.user.delete({ where: { id } });
+    refresh();
+    return { ok: true, message: `Compte « ${target.username} » supprimé.` };
+  } catch (e) { return fail(e); }
+}
+
 export async function exportDatabaseBackupJson(): Promise<Result<string>> {
   try {
     const user = await requireUser();

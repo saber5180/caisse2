@@ -16,5 +16,5 @@ export default async function SettingsPage() {
     getGmsCustomers(),
     getUsersList(),
   ]);
-  return <Settings rules={Object.values(rules)} gmsCustomers={gmsCustomers} users={users} />;
+  return <Settings rules={Object.values(rules)} gmsCustomers={gmsCustomers} users={users} currentUserId={user.id} />;
 }
