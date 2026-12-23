@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Landmark } from "lucide-react";
+import { Landmark, Lock, ShieldCheck } from "lucide-react";
 import { getUser } from "@/lib/auth";
 import { DEPARTMENTS } from "@/lib/constants";
 import LoginForm from "@/components/LoginForm";
@@ -11,34 +11,67 @@ export default async function LoginPage() {
   if (user) redirect(DEPARTMENTS[user.department].home);
 
   return (
-    <div className="grid min-h-svh bg-white dark:bg-[#0B0F19] lg:grid-cols-2">
-      {/* Left Column — Clean shadcn login-02 Form */}
-      <div className="flex flex-col justify-between bg-white p-6 dark:border-r dark:border-slate-800/80 dark:bg-[#0B0F19] md:p-10 lg:p-12">
-        <div className="flex items-center justify-between gap-3">
+    <div className="grid min-h-svh bg-[#F8FAFC] dark:bg-[#090D16] lg:grid-cols-[1fr_1.08fr]">
+      {/* Left Column — Sovereign Institutional Sign-In */}
+      <div className="relative flex flex-col justify-between overflow-hidden bg-[#F8FAFC] p-6 dark:border-r dark:border-slate-800/80 dark:bg-[#090D16] md:p-10 lg:p-12">
+        {/* Subtle radial-masked architectural grid */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.35] dark:opacity-[0.18]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(148,163,184,0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.28) 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+            maskImage: "radial-gradient(ellipse at center, black 35%, transparent 80%)",
+            WebkitMaskImage: "radial-gradient(ellipse at center, black 35%, transparent 80%)",
+          }}
+        />
+
+        {/* Brand Header & Theme Toggle */}
+        <div className="relative z-10 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="grid size-9 place-items-center rounded-lg bg-[#1E3A8A] text-white shadow-sm dark:bg-blue-600">
-              <Landmark className="size-5" />
+            <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-b from-[#16347A] to-[#0B1C47] text-white shadow-md shadow-blue-950/20 ring-1 ring-amber-400/35">
+              <Landmark className="size-5 stroke-[1.75]" />
             </div>
             <div className="leading-tight">
-              <div className="text-sm font-bold tracking-tight text-slate-950 dark:text-white">FactoTrack</div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">Gestion de Caisse &amp; Recouvrement</div>
+              <div className="text-[15px] font-bold tracking-tight text-slate-950 dark:text-white">
+                FactoTrack
+              </div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#1E3A8A] dark:text-amber-300/90">
+                Caisse &amp; Trésorerie
+              </div>
             </div>
           </div>
           <ThemeToggle />
         </div>
 
-        <div className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-[360px]">
+        {/* Elevated Architectural Auth Card */}
+        <div className="relative z-10 flex flex-1 items-center justify-center py-10">
+          <div className="relative w-full max-w-[400px] overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-7 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.14)] dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-none sm:p-8">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
+              style={{
+                background: "linear-gradient(to right, #0F265C, #2563EB, #D4AF37)",
+              }}
+            />
             <LoginForm />
           </div>
         </div>
 
-        <p className="text-center text-xs text-slate-400 dark:text-slate-500">
-          Accès strictement réservé au personnel autorisé · Connexions journalisées
-        </p>
+        {/* Minimal Trust Footer */}
+        <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11.5px] text-slate-500 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+            Session chiffrée
+          </span>
+          <span className="text-slate-300 dark:text-slate-700">·</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Lock className="size-3.5 text-[#1E3A8A] dark:text-blue-400" />
+            Accès réservé au personnel autorisé
+          </span>
+        </div>
       </div>
 
-      {/* Right Column — Interactive 3D Glass Vault & Animated Circuit Showcase */}
+      {/* Right Column — Sovereign Navy / Sapphire / Gold / Emerald Interactive Showcase */}
       <LoginShowcase />
     </div>
   );
