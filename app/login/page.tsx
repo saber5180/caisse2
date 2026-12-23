@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Landmark, Lock, ShieldCheck } from "lucide-react";
 import { getUser } from "@/lib/auth";
@@ -28,7 +29,7 @@ export default async function LoginPage() {
 
         {/* Brand Header & Theme Toggle */}
         <div className="relative z-10 flex shrink-0 items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3 transition-opacity hover:opacity-85">
             <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-b from-[#16347A] to-[#0B1C47] text-white shadow-md shadow-blue-950/20 ring-1 ring-amber-400/35">
               <Landmark className="size-5 stroke-[1.75]" />
             </div>
@@ -40,7 +41,7 @@ export default async function LoginPage() {
                 Caisse &amp; Trésorerie
               </div>
             </div>
-          </div>
+          </Link>
           <ThemeToggle />
         </div>
 

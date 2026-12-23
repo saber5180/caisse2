@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ftBg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#16347A"/>
+      <stop offset="100%" stop-color="#060B18"/>
+    </linearGradient>
+    <linearGradient id="ftGold" x1="12" y1="0" x2="52" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F265C"/>
+      <stop offset="50%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#D4AF37"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ftBg)"/>
+  <rect x="3" y="3" width="58" height="58" rx="13" stroke="#D4AF37" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="14" y="6" width="36" height="2.5" rx="1.25" fill="url(#ftGold)"/>
+  <!-- Architectural Landmark / Treasury Crest -->
+  <path d="M16 26L32 16L48 26H16Z" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round" fill="none"/>
+  <line x1="18" y1="26" x2="46" y2="26" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="21" y1="30" x2="21" y2="43" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="28.3" y1="30" x2="28.3" y2="43" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="35.7" y1="30" x2="35.7" y2="43" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="43" y1="30" x2="43" y2="43" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="15" y1="47.5" x2="49" y2="47.5" stroke="#D4AF37" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="32" cy="22.3" r="1.9" fill="#10B981"/>
+</svg>
