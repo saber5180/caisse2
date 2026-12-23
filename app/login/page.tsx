@@ -11,9 +11,9 @@ export default async function LoginPage() {
   if (user) redirect(DEPARTMENTS[user.department].home);
 
   return (
-    <div className="grid min-h-svh bg-[#F8FAFC] dark:bg-[#090D16] lg:grid-cols-[1fr_1.08fr]">
+    <div className="grid h-dvh overflow-hidden bg-[#F8FAFC] dark:bg-[#090D16] lg:grid-cols-[1fr_1.08fr]">
       {/* Left Column — Sovereign Institutional Sign-In */}
-      <div className="relative flex flex-col justify-between overflow-hidden bg-[#F8FAFC] p-6 dark:border-r dark:border-slate-800/80 dark:bg-[#090D16] md:p-10 lg:p-12">
+      <div className="relative flex h-full min-h-0 flex-col justify-between overflow-y-auto bg-[#F8FAFC] px-6 py-5 dark:border-r dark:border-slate-800/80 dark:bg-[#090D16] md:px-10 md:py-6 lg:overflow-hidden lg:px-10 lg:py-7">
         {/* Subtle radial-masked architectural grid */}
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.35] dark:opacity-[0.18]"
@@ -27,7 +27,7 @@ export default async function LoginPage() {
         />
 
         {/* Brand Header & Theme Toggle */}
-        <div className="relative z-10 flex items-center justify-between gap-3">
+        <div className="relative z-10 flex shrink-0 items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-b from-[#16347A] to-[#0B1C47] text-white shadow-md shadow-blue-950/20 ring-1 ring-amber-400/35">
               <Landmark className="size-5 stroke-[1.75]" />
@@ -45,8 +45,8 @@ export default async function LoginPage() {
         </div>
 
         {/* Elevated Architectural Auth Card */}
-        <div className="relative z-10 flex flex-1 items-center justify-center py-10">
-          <div className="relative w-full max-w-[400px] overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-7 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.14)] dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-none sm:p-8">
+        <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center py-3">
+          <div className="relative w-full max-w-[400px] overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.14)] dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-none sm:p-7">
             <div
               className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
               style={{
@@ -58,7 +58,7 @@ export default async function LoginPage() {
         </div>
 
         {/* Minimal Trust Footer */}
-        <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11.5px] text-slate-500 dark:text-slate-400">
+        <div className="relative z-10 flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11.5px] text-slate-500 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
             Session chiffrée

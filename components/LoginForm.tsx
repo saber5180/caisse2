@@ -13,13 +13,13 @@ export default function LoginForm() {
   const [showPwd, setShowPwd] = useState(false);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col items-start gap-2">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col items-start gap-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
           <span className="size-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
           Portail Opérateur
         </span>
-        <h1 className="text-[24px] font-bold tracking-tight text-slate-950 dark:text-white">
+        <h1 className="text-[22px] font-bold tracking-tight text-slate-950 dark:text-white">
           Connexion
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -37,8 +37,8 @@ export default function LoginForm() {
         </div>
       )}
 
-      <form action={action} className="grid gap-4">
-        <div className="grid gap-2">
+      <form action={action} className="grid gap-3.5">
+        <div className="grid gap-1.5">
           <Label htmlFor="username" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             Identifiant
           </Label>
@@ -51,12 +51,12 @@ export default function LoginForm() {
               required
               autoComplete="username"
               placeholder="Identifiant opérateur"
-              className="h-11 rounded-lg bg-slate-50/60 pl-10 focus-visible:bg-white dark:bg-slate-950/80 dark:focus-visible:bg-slate-950"
+              className="h-10 rounded-lg bg-slate-50/60 pl-10 focus-visible:bg-white dark:bg-slate-950/80 dark:focus-visible:bg-slate-950"
             />
           </div>
         </div>
 
-        <div className="grid gap-2">
+        <div className="grid gap-1.5">
           <Label htmlFor="password" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             Mot de passe
           </Label>
@@ -69,7 +69,7 @@ export default function LoginForm() {
               required
               autoComplete="current-password"
               placeholder="••••••••"
-              className="h-11 rounded-lg bg-slate-50/60 pl-10 pr-10 focus-visible:bg-white dark:bg-slate-950/80 dark:focus-visible:bg-slate-950"
+              className="h-10 rounded-lg bg-slate-50/60 pl-10 pr-10 focus-visible:bg-white dark:bg-slate-950/80 dark:focus-visible:bg-slate-950"
             />
             <button
               type="button"
@@ -96,7 +96,7 @@ export default function LoginForm() {
           type="submit"
           size="lg"
           disabled={pending}
-          className="group mt-2 h-11 w-full rounded-lg bg-[#0F265C] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(15,38,92,0.55)] hover:bg-[#17357C] dark:bg-blue-600 dark:shadow-none dark:hover:bg-blue-500"
+          className="group mt-1 h-10 w-full rounded-lg bg-[#0F265C] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(15,38,92,0.55)] hover:bg-[#17357C] dark:bg-blue-600 dark:shadow-none dark:hover:bg-blue-500"
         >
           {pending ? (
             <>

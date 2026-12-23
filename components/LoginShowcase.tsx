@@ -33,7 +33,7 @@ const SATELLITES: SatelliteNode[] = [
     title: "Suivi Documentaire",
     subtitle: "Contrôle & pièces",
     icon: FileCheck2,
-    positionClass: "top-[12%] left-[1%] xl:left-[-2%]",
+    positionClass: "top-[8%] left-0",
     delay: "0s",
     beamDelay: "0s",
     path: "M 95 115 C 175 115, 190 215, 250 250",
@@ -47,7 +47,7 @@ const SATELLITES: SatelliteNode[] = [
     title: "Routage Métier",
     subtitle: "Flux automatisé",
     icon: Workflow,
-    positionClass: "top-[12%] right-[1%] xl:right-[-2%]",
+    positionClass: "top-[8%] right-0",
     delay: "1.1s",
     beamDelay: "0.85s",
     path: "M 405 115 C 325 115, 310 215, 250 250",
@@ -61,7 +61,7 @@ const SATELLITES: SatelliteNode[] = [
     title: "Caisse & Trésorerie",
     subtitle: "Règlements directs",
     icon: Wallet,
-    positionClass: "bottom-[12%] left-[1%] xl:left-[-2%]",
+    positionClass: "bottom-[8%] left-0",
     delay: "2.2s",
     beamDelay: "1.7s",
     path: "M 95 385 C 175 385, 190 285, 250 250",
@@ -75,7 +75,7 @@ const SATELLITES: SatelliteNode[] = [
     title: "Tour de Contrôle",
     subtitle: "Supervision globale",
     icon: Radar,
-    positionClass: "bottom-[12%] right-[1%] xl:right-[-2%]",
+    positionClass: "bottom-[8%] right-0",
     delay: "0.6s",
     beamDelay: "2.55s",
     path: "M 405 385 C 325 385, 310 285, 250 250",
@@ -114,7 +114,7 @@ export default function LoginShowcase() {
     <div
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative hidden flex-col justify-between overflow-hidden bg-[#060B18] p-10 text-white select-none lg:flex xl:p-12"
+      className="relative hidden h-full min-h-0 flex-col justify-between overflow-hidden bg-[#060B18] px-8 py-6 text-white select-none lg:flex xl:px-10 xl:py-7"
     >
       {/* Dynamic Cursor-Following Spotlight */}
       <div
@@ -150,7 +150,7 @@ export default function LoginShowcase() {
       />
 
       {/* Minimal Top Status Bar */}
-      <div className="relative z-10 flex items-center justify-between">
+      <div className="relative z-10 flex shrink-0 items-center justify-between">
         <span className="text-[10.5px] font-semibold tracking-[0.2em] text-amber-200/80">
           ARCHITECTURE SOUVERAINE
         </span>
@@ -164,9 +164,9 @@ export default function LoginShowcase() {
       </div>
 
       {/* Interactive 3D Glass Vault & Animated Circuit Centerpiece */}
-      <div className="relative z-10 my-auto flex flex-1 items-center justify-center py-6">
+      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center py-2">
         <div
-          className="relative aspect-square w-full max-w-[500px] transition-transform duration-300 ease-out"
+          className="relative aspect-square w-[min(100%,460px,54dvh)] transition-transform duration-300 ease-out"
           style={{
             transform: `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
           }}
@@ -297,14 +297,14 @@ export default function LoginShowcase() {
                 <div
                   onMouseEnter={() => setActiveNode(node.id)}
                   onMouseLeave={() => setActiveNode(null)}
-                  className={`flex cursor-default items-center gap-3 rounded-xl border px-3.5 py-2.5 shadow-xl shadow-black/40 backdrop-blur-md transition-all duration-300 ${
+                  className={`flex cursor-default items-center gap-2.5 rounded-xl border px-3 py-2 shadow-xl shadow-black/40 backdrop-blur-md transition-all duration-300 ${
                     isActive
                       ? `-translate-y-1 ${node.cardHover}`
                       : "border-white/15 bg-[#0B1326]/80 hover:-translate-y-1"
                   }`}
                 >
                   <div
-                    className={`grid size-9 shrink-0 place-items-center rounded-lg border transition-colors duration-300 ${
+                    className={`grid size-8 shrink-0 place-items-center rounded-lg border transition-colors duration-300 ${
                       isActive ? node.iconActive : node.iconIdle
                     }`}
                   >
@@ -326,9 +326,9 @@ export default function LoginShowcase() {
       </div>
 
       {/* Bottom Editorial Caption & Capability Chips */}
-      <div className="relative z-10 space-y-4 border-t border-white/10 pt-6">
+      <div className="relative z-10 shrink-0 space-y-2.5 border-t border-white/10 pt-4">
         <div className="max-w-lg space-y-1.5">
-          <p className="text-lg font-medium leading-snug tracking-tight text-white">
+          <p className="text-base font-medium leading-snug tracking-tight text-white">
             Maîtrisez chaque étape du cycle de facturation et d’encaissement.
           </p>
           <p className="text-xs leading-relaxed text-slate-400">
