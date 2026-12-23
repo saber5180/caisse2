@@ -23,7 +23,6 @@ import { DEPARTMENTS, DEPT_ORDER, type DeptKey } from "@/lib/constants";
 import type { SessionUser } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/shadcn/button";
-import { Separator } from "@/components/shadcn/separator";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   DropdownMenu,
@@ -81,7 +80,6 @@ export default function AppShell({
     .join("")
     .toUpperCase();
 
-  // Compute current page title for breadcrumb
   const currentTitle = (() => {
     if (path === "/caisse") return "Poste de Caisse & Trésorerie";
     if (path === "/controlling") return "Tour de Contrôle 360°";
@@ -91,44 +89,54 @@ export default function AppShell({
     return myDept.label;
   })();
 
+  const navLinkClass = (active: boolean, variant: "gold" | "emerald" = "gold") =>
+    cn(
+      "group flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
+      active
+        ? variant === "emerald"
+          ? "border-emerald-400 bg-emerald-500/15 font-semibold text-emerald-200"
+          : "border-amber-400 bg-white/[0.08] font-semibold text-white"
+        : "border-transparent font-medium text-slate-400 hover:bg-white/[0.05] hover:text-slate-100"
+    );
+
   const renderNav = (onNavigate?: () => void) => (
     <div className="flex-1 space-y-5 overflow-y-auto p-3 scroll-thin">
       {isControlling ? (
         <>
           <div className="space-y-1">
-            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
               Supervision
             </div>
             <Link
               href="/controlling"
               onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
-                path === "/controlling"
-                  ? "border-[#1E3A8A] bg-blue-50 font-semibold text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-400"
-                  : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
-              )}
+              className={navLinkClass(path === "/controlling", "gold")}
             >
-              <Radar className="size-4 shrink-0" />
+              <Radar
+                className={cn(
+                  "size-4 shrink-0 transition-colors",
+                  path === "/controlling" ? "text-amber-300" : "text-slate-500 group-hover:text-slate-200"
+                )}
+              />
               <span className="truncate">Tour de Contrôle 360°</span>
             </Link>
             <Link
               href="/caisse"
               onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
-                path === "/caisse"
-                  ? "border-emerald-600 bg-emerald-50 font-semibold text-emerald-800 dark:border-emerald-400 dark:bg-emerald-500/15 dark:text-emerald-300"
-                  : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
-              )}
+              className={navLinkClass(path === "/caisse", "emerald")}
             >
-              <Banknote className="size-4 shrink-0" />
+              <Banknote
+                className={cn(
+                  "size-4 shrink-0 transition-colors",
+                  path === "/caisse" ? "text-emerald-300" : "text-slate-500 group-hover:text-emerald-300"
+                )}
+              />
               <span className="truncate">Poste de Caisse</span>
             </Link>
           </div>
 
           <div className="space-y-1">
-            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
               Services &amp; Flux (1–7)
             </div>
             {DEPT_ORDER.filter((k) => k !== "CONTROLLING").map((k) => {
@@ -140,14 +148,14 @@ export default function AppShell({
                   key={k}
                   href={d.home}
                   onClick={onNavigate}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
-                    active
-                      ? "border-[#1E3A8A] bg-blue-50 font-semibold text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-400"
-                      : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
-                  )}
+                  className={navLinkClass(active, "gold")}
                 >
-                  <Icon className="size-4 shrink-0" />
+                  <Icon
+                    className={cn(
+                      "size-4 shrink-0 transition-colors",
+                      active ? "text-amber-300" : "text-slate-500 group-hover:text-slate-200"
+                    )}
+                  />
                   <span className="truncate">{DEPT_NAV_LABELS[k]}</span>
                 </Link>
               );
@@ -155,28 +163,28 @@ export default function AppShell({
           </div>
 
           <div className="space-y-1">
-            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
               Système
             </div>
             <Link
               href="/controlling/settings"
               onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
-                path.startsWith("/controlling/settings")
-                  ? "border-[#1E3A8A] bg-blue-50 font-semibold text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-400"
-                  : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
-              )}
+              className={navLinkClass(path.startsWith("/controlling/settings"), "gold")}
             >
-              <Settings2 className="size-4 shrink-0" />
+              <Settings2
+                className={cn(
+                  "size-4 shrink-0 transition-colors",
+                  path.startsWith("/controlling/settings") ? "text-amber-300" : "text-slate-500 group-hover:text-slate-200"
+                )}
+              />
               <span className="truncate">Administration</span>
             </Link>
           </div>
         </>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div className="space-y-1">
-            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
               Poste Opérateur
             </div>
             {(() => {
@@ -186,14 +194,14 @@ export default function AppShell({
                 <Link
                   href={myDept.home}
                   onClick={onNavigate}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
-                    active
-                      ? "border-[#1E3A8A] bg-blue-50 font-semibold text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-400"
-                      : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
-                  )}
+                  className={navLinkClass(active, "gold")}
                 >
-                  <Icon className="size-4 shrink-0" />
+                  <Icon
+                    className={cn(
+                      "size-4 shrink-0",
+                      active ? "text-amber-300" : "text-slate-500 group-hover:text-slate-200"
+                    )}
+                  />
                   <span className="truncate">{DEPT_NAV_LABELS[user.department]}</span>
                 </Link>
               );
@@ -202,26 +210,24 @@ export default function AppShell({
               <Link
                 href="/caisse"
                 onClick={onNavigate}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
-                  path === "/caisse"
-                    ? "border-emerald-600 bg-emerald-50 font-semibold text-emerald-800 dark:border-emerald-400 dark:bg-emerald-500/15 dark:text-emerald-300"
-                    : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
-                )}
+                className={navLinkClass(path === "/caisse", "emerald")}
               >
-                <Banknote className="size-4 shrink-0" />
+                <Banknote
+                  className={cn(
+                    "size-4 shrink-0",
+                    path === "/caisse" ? "text-emerald-300" : "text-slate-500 group-hover:text-emerald-300"
+                  )}
+                />
                 <span className="truncate">Poste de Caisse</span>
               </Link>
             )}
           </div>
 
-          <Separator />
-
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed dark:border-slate-800 dark:bg-slate-950/60">
-            <div className="font-semibold text-slate-800 dark:text-slate-200">Périmètre isolé</div>
-            <p className="mt-1 text-[11.5px] text-slate-500 dark:text-slate-400">{myDept.scope}</p>
-            <div className="mt-2.5 border-t border-slate-200/80 pt-2 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:text-slate-400">
-              Devise : <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">TND (3 déc.)</span>
+          <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs leading-relaxed text-slate-300">
+            <div className="font-semibold text-amber-200">Périmètre isolé</div>
+            <p className="mt-1 text-[11.5px] text-slate-400">{myDept.scope}</p>
+            <div className="mt-2.5 border-t border-white/10 pt-2 text-[11px] font-medium text-slate-400">
+              Devise : <span className="font-mono font-semibold text-white">TND (3 déc.)</span>
             </div>
           </div>
         </div>
@@ -229,24 +235,52 @@ export default function AppShell({
     </div>
   );
 
+  const renderBrand = (onClose?: () => void) => (
+    <div className="relative flex h-16 items-center justify-between border-b border-white/10 px-4">
+      <div className="accent-bar absolute inset-x-0 top-0" />
+      <Link href={myDept.home} onClick={onClose} className="flex items-center gap-3">
+        <div className="grid size-9 place-items-center rounded-xl bg-gradient-to-b from-[#16347A] to-[#0B1C47] text-white shadow-md shadow-black/40 ring-1 ring-amber-400/35">
+          <Landmark className="size-4 stroke-[1.8]" />
+        </div>
+        <div className="leading-tight">
+          <div className="text-[14.5px] font-bold tracking-tight text-white">FactoTrack</div>
+          <div className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-amber-300/90">
+            Caisse &amp; Trésorerie
+          </div>
+        </div>
+      </Link>
+      {onClose && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-8 text-slate-400 hover:bg-white/[0.08] hover:text-white"
+          onClick={onClose}
+        >
+          <X className="size-4" />
+        </Button>
+      )}
+    </div>
+  );
+
   const renderSidebarFooter = () => (
-    <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+    <div className="border-t border-white/10 p-3">
       <div className="flex items-center gap-1.5">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md p-1.5 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800">
-              <div className="grid size-8 shrink-0 place-items-center rounded-full border border-blue-200 bg-blue-50 text-[11px] font-bold text-[#1E3A8A] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
+            <button className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-white/[0.06]">
+              <div className="grid size-8 shrink-0 place-items-center rounded-full border border-amber-400/35 bg-[#11224D] text-[11px] font-bold text-amber-200">
                 {initials}
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate text-[12.5px] font-semibold text-slate-900 dark:text-slate-100">
+                <div className="truncate text-[12.5px] font-semibold text-white">
                   {user.fullName}
                 </div>
-                <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="truncate text-[11px] text-slate-400">
                   @{user.username} · {myDept.short}
                 </div>
               </div>
-              <ChevronsUpDown className="size-3.5 shrink-0 text-slate-400" />
+              <ChevronsUpDown className="size-3.5 shrink-0 text-slate-500" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" side="top" className="w-56">
@@ -277,7 +311,7 @@ export default function AppShell({
             variant="ghost"
             size="icon"
             title="Déconnexion"
-            className="size-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
+            className="size-8 text-slate-400 hover:bg-white/[0.06] hover:text-rose-400"
           >
             <LogOut className="size-4" />
           </Button>
@@ -287,20 +321,10 @@ export default function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F19]">
-      {/* Desktop Left Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:flex">
-        <div className="flex h-14 items-center gap-2.5 border-b border-slate-200 px-4 dark:border-slate-800">
-          <Link href={myDept.home} className="flex items-center gap-2.5">
-            <div className="grid size-8 place-items-center rounded-md bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600">
-              <Landmark className="size-4" />
-            </div>
-            <div className="leading-tight">
-              <div className="text-[13.5px] font-bold tracking-tight text-slate-950 dark:text-white">FactoTrack</div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">Caisse &amp; Facturation</div>
-            </div>
-          </Link>
-        </div>
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090D16]">
+      {/* Desktop Sovereign Navy Sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-900/80 bg-[#060B18] lg:flex">
+        {renderBrand()}
         {renderNav()}
         {renderSidebarFooter()}
       </aside>
@@ -309,32 +333,11 @@ export default function AppShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/40 dark:bg-black/65"
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 flex w-64 max-w-[82vw] flex-col border-r border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="grid size-8 place-items-center rounded-md bg-[#1E3A8A] text-white dark:bg-blue-600">
-                  <Landmark className="size-4" />
-                </div>
-                <div className="leading-tight">
-                  <div className="text-[13.5px] font-bold tracking-tight text-slate-950 dark:text-white">
-                    FactoTrack
-                  </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400">Caisse &amp; Facturation</div>
-                </div>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                onClick={() => setMobileOpen(false)}
-              >
-                <X className="size-4" />
-              </Button>
-            </div>
+          <aside className="relative z-10 flex w-64 max-w-[82vw] flex-col border-r border-white/10 bg-[#060B18] shadow-2xl">
+            {renderBrand(() => setMobileOpen(false))}
             {renderNav(() => setMobileOpen(false))}
             {renderSidebarFooter()}
           </aside>
@@ -342,8 +345,8 @@ export default function AppShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex min-h-screen flex-col lg:pl-60">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 sm:px-6">
+      <div className="flex min-h-screen flex-col lg:pl-64">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur dark:border-slate-800/90 dark:bg-[#0D1323]/95 sm:px-6">
           <div className="flex items-center gap-3">
             <Button
               type="button"
@@ -358,12 +361,12 @@ export default function AppShell({
             <nav className="flex items-center gap-2 text-sm">
               <span className="font-medium text-slate-400 dark:text-slate-500">FactoTrack</span>
               <span className="text-slate-300 dark:text-slate-700">/</span>
-              <span className="font-semibold text-slate-900 dark:text-slate-100">{currentTitle}</span>
+              <span className="font-semibold text-[#0F265C] dark:text-slate-100">{currentTitle}</span>
             </nav>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 md:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 md:inline-flex">
               <span className="size-1.5 rounded-full bg-emerald-500" />
               Caisse active
             </span>
@@ -371,7 +374,7 @@ export default function AppShell({
               {todayLabel}
             </span>
             <ThemeToggle />
-            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <span className="inline-flex items-center rounded-md border border-amber-200/80 bg-amber-50/70 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-900 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200">
               TND
             </span>
             <form action={logoutAction} className="lg:hidden">
@@ -389,4 +392,3 @@ export default function AppShell({
     </div>
   );
 }
-

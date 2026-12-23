@@ -70,19 +70,19 @@ const INSTRUMENTS: InstrumentMeta[] = [
     code: "CHEQUE",
     label: "Chèque",
     short: "Chèque",
-    color: "#1E3A8A",
+    color: "#0F265C",
     darkColor: "#3B82F6",
     icon: CreditCard,
-    pill: "border-blue-200 bg-blue-50 text-[#1E3A8A] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300",
+    pill: "border-blue-200 bg-blue-50 text-[#0F265C] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300",
   },
   {
     code: "TRAITE",
     label: "Traite",
     short: "Traite",
-    color: "#4F46E5",
-    darkColor: "#6366F1",
+    color: "#D4AF37",
+    darkColor: "#F59E0B",
     icon: Receipt,
-    pill: "border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300",
+    pill: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300",
   },
   {
     code: "TICKET_RESTO",
@@ -302,16 +302,16 @@ export default function CaisseDesk({
           valueClass="text-emerald-700 dark:text-emerald-400"
         />
         <TreasuryKpi
-          accent="border-t-[#1E3A8A] dark:border-t-blue-500"
+          accent="border-t-[#0F265C] dark:border-t-blue-500"
           icon={Wallet}
-          iconClass="bg-blue-50 text-[#1E3A8A] border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30"
+          iconClass="bg-blue-50 text-[#0F265C] border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30"
           label="Caisse Directe (Divers)"
           value={`${tnd(sumNet(settledCashier))} TND`}
           sub={`${int(settledCashier.length)} factures encaissées`}
-          valueClass="text-[#1E3A8A] dark:text-blue-400"
+          valueClass="text-[#0F265C] dark:text-blue-400"
         />
         <TreasuryKpi
-          accent="border-t-amber-500 dark:border-t-amber-400"
+          accent="border-t-[#D4AF37] dark:border-t-amber-400"
           icon={Clock}
           iconClass="bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
           label="À Encaisser (Divers & TR)"
@@ -474,7 +474,7 @@ export default function CaisseDesk({
                 className={clsx(
                   "flex shrink-0 cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors duration-150",
                   tab === t.k
-                    ? "bg-[#1E3A8A] text-white dark:bg-blue-600"
+                    ? "bg-[#0F265C] text-white dark:bg-blue-600"
                     : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 )}
               >
@@ -602,7 +602,7 @@ export default function CaisseDesk({
             </span>
             <span className="font-mono num">
               Total affiché :{" "}
-              <b className="text-[#1E3A8A] dark:text-blue-400">
+              <b className="text-[#0F265C] dark:text-blue-400">
                 {tndFull(tab === "journal" ? sumNet(tableRows) : sumGross(tableRows))}
               </b>
             </span>
@@ -611,9 +611,10 @@ export default function CaisseDesk({
 
         {/* Right — Sticky Terminal d'Encaissement Rapide */}
         <aside className="card sticky top-20 overflow-hidden">
+          <div className="accent-bar" />
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/70">
-            <div className="flex items-center gap-2">
-              <div className="grid size-7 place-items-center rounded-md bg-[#1E3A8A] text-white dark:bg-blue-600">
+            <div className="flex items-center gap-2.5">
+              <div className="grid size-8 place-items-center rounded-lg bg-gradient-to-b from-[#16347A] to-[#0B1C47] text-white ring-1 ring-amber-400/35">
                 <Landmark className="size-4" />
               </div>
               <div className="leading-tight">
@@ -673,7 +674,7 @@ export default function CaisseDesk({
               <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-950/70">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-mono text-sm font-bold text-[#1E3A8A] dark:text-blue-400">
+                    <div className="font-mono text-sm font-bold text-[#0F265C] dark:text-blue-400">
                       {selectedInv.number}
                     </div>
                     <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
@@ -716,7 +717,7 @@ export default function CaisseDesk({
                         className={clsx(
                           "flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border px-2 py-2 text-[11px] font-semibold transition-colors duration-150",
                           active
-                            ? "border-[#1E3A8A] bg-[#1E3A8A] text-white dark:border-blue-500 dark:bg-blue-600"
+                            ? "border-[#0F265C] bg-[#0F265C] text-white ring-1 ring-amber-400/40 dark:border-blue-500 dark:bg-blue-600"
                             : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
                         )}
                       >
@@ -829,7 +830,7 @@ export default function CaisseDesk({
                     exportHandoverSlipPdf([selectedInv], "Caisse", selectedInv.clientName, user.fullName)
                   }
                 >
-                  <Printer className="size-3.5 text-[#1E3A8A] dark:text-blue-400" />
+                  <Printer className="size-3.5 text-[#0F265C] dark:text-blue-400" />
                   Imprimer Bordereau PDF
                 </Button>
               </div>
@@ -891,3 +892,4 @@ function TreasuryKpi({
     </Tag>
   );
 }
+

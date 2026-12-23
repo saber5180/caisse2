@@ -5,7 +5,7 @@ import { DEPARTMENTS, STATUSES, type DeptKey } from "@/lib/constants";
 import type { Sla } from "@/lib/sla";
 
 const TONE_MAP = {
-  blue:   "bg-blue-50 text-[#1E3A8A] border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30",
+  blue:   "bg-blue-50 text-[#0F265C] border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30",
   green:  "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
   orange: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
   red:    "bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30",
@@ -14,7 +14,7 @@ const TONE_MAP = {
 };
 
 const DOT_MAP = {
-  blue:   "bg-[#1E3A8A] dark:bg-blue-400",
+  blue:   "bg-[#0F265C] dark:bg-blue-400",
   green:  "bg-emerald-600 dark:bg-emerald-400",
   orange: "bg-amber-600 dark:bg-amber-400",
   red:    "bg-rose-600 dark:bg-rose-400",
@@ -49,7 +49,7 @@ export function CustomerBadge({ type, isTicketResto }: { type: "GMS" | "MISC"; i
     <span className="inline-flex items-center gap-1">
       <span className={clsx("rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
         type === "GMS"
-          ? "border-blue-200 bg-blue-50 text-[#1E3A8A] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300"
+          ? "border-blue-200 bg-blue-50 text-[#0F265C] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300"
           : "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300")}>
         {type === "GMS" ? "GMS" : "Divers"}
       </span>
@@ -122,7 +122,10 @@ export function Modal({ open, onClose, children, width = "max-w-lg" }: { open: b
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
       <div className="absolute inset-0 bg-slate-950/45 dark:bg-black/65" onClick={onClose} />
-      <div className={clsx("card relative w-full animate-in p-6 shadow-xl", width)}>{children}</div>
+      <div className={clsx("card relative w-full animate-in overflow-hidden p-6 shadow-xl", width)}>
+        <div className="accent-bar absolute inset-x-0 top-0" />
+        {children}
+      </div>
     </div>
   );
 }

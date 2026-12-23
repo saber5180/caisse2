@@ -104,8 +104,11 @@ export default function ControlTower({ user, invoices, rules, reports }: Props) 
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
         <div>
-          <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-400">8. Supervision Globale 360° · GMS, Clients Divers &amp; Caisse</div>
-          <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950 dark:text-white">Tour de Contrôle Controlling</h1>
+          <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-amber-50/70 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#0F265C] dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200">
+            <span className="size-1.5 rounded-full bg-[#D4AF37] dark:bg-amber-400" />
+            8. Supervision Globale 360° · GMS, Clients Divers &amp; Caisse
+          </div>
+          <h1 className="mt-1.5 text-xl font-bold tracking-tight text-slate-950 dark:text-white">Tour de Contrôle Controlling</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => setImportOpen(true)} className="btn-primary">
@@ -125,15 +128,15 @@ export default function ControlTower({ user, invoices, rules, reports }: Props) 
 
       {/* 4 Executive KPI Cards */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="card border-t-2 border-t-[#1E3A8A] p-4 dark:border-t-blue-500">
+        <div className="card border-t-2 border-t-[#0F265C] p-4 dark:border-t-blue-500">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Encours Global Actif</div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-[#1E3A8A] num dark:text-blue-400">{tnd(sum(active))} TND</div>
+          <div className="mt-1.5 font-mono text-2xl font-bold text-[#0F265C] num dark:text-blue-400">{tnd(sum(active))} TND</div>
           <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 num">
             {int(active.length)} factures · GMS: {active.filter((i) => i.customerType === "GMS").length} · Divers: {active.filter((i) => i.customerType === "MISC").length}
           </div>
         </div>
 
-        <div className={clsx("card border-t-2 border-t-amber-500 p-4 dark:border-t-amber-400", pendingWaivers.length > 0 && "border-amber-300 bg-amber-50/40 dark:border-amber-500/40 dark:bg-amber-500/10")}>
+        <div className={clsx("card border-t-2 border-t-[#D4AF37] p-4 dark:border-t-amber-400", pendingWaivers.length > 0 && "border-amber-300 bg-amber-50/40 dark:border-amber-500/40 dark:bg-amber-500/10")}>
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dérogations à approuver</div>
           <div className={clsx("mt-1.5 font-mono text-2xl font-bold num", pendingWaivers.length > 0 ? "text-amber-700 dark:text-amber-400" : "text-slate-950 dark:text-white")}>
             {int(pendingWaivers.length)} demande(s)
@@ -162,7 +165,7 @@ export default function ControlTower({ user, invoices, rules, reports }: Props) 
 
       {/* CRITICAL: Commercial Waivers Pending Controlling Approval */}
       {pendingWaivers.length > 0 && (
-        <section className="card overflow-hidden border-amber-300 dark:border-amber-500/40">
+        <section className="card overflow-hidden border-t-2 border-amber-300 border-t-[#D4AF37] dark:border-amber-500/40 dark:border-t-amber-400">
           <div className="flex items-center justify-between border-b border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
             <div className="flex items-center gap-2 text-amber-950 dark:text-amber-200">
               <ShieldCheck className="size-4 text-amber-700 dark:text-amber-400" />
@@ -245,7 +248,7 @@ export default function ControlTower({ user, invoices, rules, reports }: Props) 
                   }}
                   formatter={(v) => [`${tnd(Number(v ?? 0))} TND`, "Encours"]}
                 />
-                <Bar dataKey="amount" fill={isDark ? "#3B82F6" : "#1E3A8A"} radius={[4, 4, 0, 0]} maxBarSize={38} />
+                <Bar dataKey="amount" fill={isDark ? "#3B82F6" : "#0F265C"} radius={[4, 4, 0, 0]} maxBarSize={38} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -273,7 +276,7 @@ export default function ControlTower({ user, invoices, rules, reports }: Props) 
                 />
                 <Legend wrapperStyle={{ fontSize: 11, color: isDark ? "#94a3b8" : "#475569" }} />
                 <Bar dataKey="pct" name="Saturation %" radius={[4, 4, 0, 0]} maxBarSize={38}>
-                  {deptStats.map((d) => <Cell key={d.key} fill={d.over ? "#e11d48" : d.pct > 75 ? "#d97706" : (isDark ? "#60A5FA" : "#3B82F6")} />)}
+                  {deptStats.map((d) => <Cell key={d.key} fill={d.over ? "#e11d48" : d.pct > 75 ? "#D4AF37" : (isDark ? "#60A5FA" : "#1E40AF")} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -289,7 +292,7 @@ export default function ControlTower({ user, invoices, rules, reports }: Props) 
           </h2>
           <p className="mb-3 text-[11px] text-slate-500 dark:text-slate-400">Hors dérogations commerciales approuvées</p>
           <div className="space-y-1.5">
-            <button onClick={() => setFocusDept(null)} className={clsx("w-full rounded-md px-3 py-2 text-left text-xs font-semibold", !focusDept ? "bg-[#1E3A8A] text-white dark:bg-blue-600" : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800")}>
+            <button onClick={() => setFocusDept(null)} className={clsx("w-full rounded-md px-3 py-2 text-left text-xs font-semibold", !focusDept ? "bg-[#0F265C] text-white dark:bg-blue-600" : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800")}>
               Tous les départements ({late.length})
             </button>
             {deptStats.filter((d) => d.lateCount > 0).map((d) => (

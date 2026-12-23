@@ -20,15 +20,19 @@
 | `--surface-card` | `#FFFFFF` | `#0F172A` | Cards, panels, tables, sidebar |
 | `--surface-subtle` | `#F1F5F9` | `#162033` | Table headers, elevated surfaces, scope boxes |
 | `--border-hairline` | `#E2E8F0` | `#1E293B` | `1px` crisp structural borders |
-| `--brand-primary` | `#1E3A8A` | `#3B82F6` | Institutional trust navy / cobalt |
+| `--brand-primary` | `#0F265C` | `#3B82F6` | Sovereign Navy / Cobalt |
+| `--brand-gold` | `#D4AF37` | `#F59E0B` | Champagne Gold crest rim, accents & waiver highlights |
+| `--sidebar-sovereign` | `#060B18` | `#060B18` | Signature Sovereign Navy navigation rail (both modes) |
 | `--cash-in` | `#059669` | `#10B981` | Collected cash, settled invoices, RS verified |
 | `--status-warn` | `#D97706` | `#F59E0B` | Pending commercial waivers, approaching SLA |
 | `--status-danger` | `#E11D48` | `#F43F5E` | Overdue SLA, missing documents, claims |
 
+- **Signature Accent Bar (`.accent-bar`):** `2.5px` horizontal gradient `linear-gradient(to right, #0F265C, #2563EB, #D4AF37)` crowning the Auth Card, Sovereign Sidebar, Caisse Terminal, Invoice Drawer, and all Modals.
+
 ### Payment Instrument Palette (Caisse & Charts)
 - **Espèces (`ESPECES`):** Emerald `#059669`
-- **Chèque (`CHEQUE`):** Trust Blue `#1E3A8A` (dark: `#3B82F6`)
-- **Traite (`TRAITE`):** Indigo `#4F46E5`
+- **Chèque (`CHEQUE`):** Sovereign Navy `#0F265C` (dark: `#3B82F6`)
+- **Traite (`TRAITE`):** Champagne Gold `#D4AF37` (dark: `#F59E0B`)
 - **Ticket Resto (`TICKET_RESTO`):** Purple `#7C3AED`
 - **Virement (`VIREMENT`):** Teal `#0D9488`
 
@@ -49,3 +53,4 @@
 - [x] **`prefers-reduced-motion: reduce`** respected globally in `globals.css`.
 - [x] **Tabular numerals (`tabular-nums`)** + `JetBrains Mono` on all monetary figures and codes.
 - [x] **Native dark mode** via `html.dark { color-scheme: dark; }` and theme-aware Recharts props.
+

@@ -138,9 +138,10 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
   return (
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-slate-950/35 dark:bg-black/65" onClick={onClose} />
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-2xl animate-slide flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <aside className="absolute right-0 top-0 flex h-full w-full max-w-2xl animate-slide flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#0F172A]">
+        <div className="accent-bar shrink-0" />
         {/* Header */}
-        <div className="border-b border-slate-200 bg-[#F8FAFC] px-6 py-4 dark:border-slate-800 dark:bg-slate-950/70">
+        <div className="border-b border-slate-200 bg-[#F8FAFC] px-6 py-4 dark:border-slate-800 dark:bg-[#090D16]">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -198,7 +199,7 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                 onClick={() => setTab(t.k as typeof tab)}
                 className={clsx(
                   "rounded-md px-3 py-1.5 text-xs font-semibold transition",
-                  tab === t.k ? "bg-[#1E3A8A] text-white dark:bg-blue-600" : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                  tab === t.k ? "bg-[#0F265C] text-white dark:bg-blue-600" : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 )}
               >
                 {t.label}
@@ -739,7 +740,7 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                 <ol className="relative space-y-3 border-l-2 border-slate-200 pl-4 dark:border-slate-800">
                   {extras.logs.map((l) => (
                     <li key={l.id} className="relative">
-                      <span className="absolute -left-[21px] top-1 size-2.5 rounded-full bg-[#1E3A8A] ring-4 ring-white dark:bg-blue-500 dark:ring-slate-900" />
+                      <span className="absolute -left-[21px] top-1 size-2.5 rounded-full bg-[#0F265C] ring-4 ring-white dark:bg-blue-500 dark:ring-[#0F172A]" />
                       <div className="flex items-baseline justify-between gap-2 text-xs">
                         <span className="font-semibold text-slate-900 dark:text-slate-100">{ACTION_LABELS[l.action] ?? l.action}</span>
                         <span className="shrink-0 text-[11px] text-slate-400 num dark:text-slate-500">{dateTime(l.createdAt)}</span>
