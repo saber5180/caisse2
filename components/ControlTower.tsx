@@ -125,17 +125,17 @@ export default function ControlTower({ user, invoices, rules, reports }: Props) 
 
       {/* 4 Executive KPI Cards */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="card p-4">
+        <div className="card border-t-2 border-t-[#1E3A8A] p-4 dark:border-t-blue-500">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Encours Global Actif</div>
-          <div className="mt-1.5 text-2xl font-bold text-[#1E3A8A] num dark:text-blue-400">{tnd(sum(active))} TND</div>
+          <div className="mt-1.5 font-mono text-2xl font-bold text-[#1E3A8A] num dark:text-blue-400">{tnd(sum(active))} TND</div>
           <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 num">
             {int(active.length)} factures · GMS: {active.filter((i) => i.customerType === "GMS").length} · Divers: {active.filter((i) => i.customerType === "MISC").length}
           </div>
         </div>
 
-        <div className={clsx("card p-4", pendingWaivers.length > 0 && "border-amber-300 bg-amber-50/40 dark:border-amber-500/40 dark:bg-amber-500/10")}>
+        <div className={clsx("card border-t-2 border-t-amber-500 p-4 dark:border-t-amber-400", pendingWaivers.length > 0 && "border-amber-300 bg-amber-50/40 dark:border-amber-500/40 dark:bg-amber-500/10")}>
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dérogations à approuver</div>
-          <div className={clsx("mt-1.5 text-2xl font-bold num", pendingWaivers.length > 0 ? "text-amber-700 dark:text-amber-400" : "text-slate-950 dark:text-white")}>
+          <div className={clsx("mt-1.5 font-mono text-2xl font-bold num", pendingWaivers.length > 0 ? "text-amber-700 dark:text-amber-400" : "text-slate-950 dark:text-white")}>
             {int(pendingWaivers.length)} demande(s)
           </div>
           <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 num">
@@ -143,17 +143,17 @@ export default function ControlTower({ user, invoices, rules, reports }: Props) 
           </div>
         </div>
 
-        <div className={clsx("card p-4", late.length > 0 && "border-rose-200 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-500/10")}>
+        <div className={clsx("card border-t-2 border-t-rose-600 p-4 dark:border-t-rose-500", late.length > 0 && "border-rose-200 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-500/10")}>
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Alertes Retards / Goulots</div>
-          <div className={clsx("mt-1.5 text-2xl font-bold num", late.length > 0 ? "text-rose-700 dark:text-rose-400" : "text-slate-950 dark:text-white")}>
+          <div className={clsx("mt-1.5 font-mono text-2xl font-bold num", late.length > 0 ? "text-rose-700 dark:text-rose-400" : "text-slate-950 dark:text-white")}>
             {tnd(sum(late))} TND
           </div>
           <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 num">{int(late.length)} facture(s) hors délai SLA</div>
         </div>
 
-        <div className="card border-emerald-200/80 bg-emerald-50/20 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+        <div className="card border-t-2 border-t-emerald-600 border-emerald-200/80 bg-emerald-50/20 p-4 dark:border-t-emerald-500 dark:border-emerald-500/30 dark:bg-emerald-500/10">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Payées / Soldées</div>
-          <div className="mt-1.5 text-2xl font-bold text-emerald-700 num dark:text-emerald-400">{tnd(sum(settled))} TND</div>
+          <div className="mt-1.5 font-mono text-2xl font-bold text-emerald-700 num dark:text-emerald-400">{tnd(sum(settled))} TND</div>
           <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 num">
             {int(settled.length)} clôturées · Caisse: {settled.filter((i) => i.settledBy === "CASHIER").length} · X3: {settled.filter((i) => i.settledBy === "POSTING").length}
           </div>
@@ -213,8 +213,8 @@ export default function ControlTower({ user, invoices, rules, reports }: Props) 
               <span className="text-[11px] font-bold text-[#1E3A8A] dark:text-blue-400">{d.step}. {d.label}</span>
               <ArrowUpRight className="size-3.5 text-slate-300 transition group-hover:text-[#1E3A8A] dark:text-slate-600 dark:group-hover:text-blue-400" />
             </div>
-            <div className="mt-2 text-lg font-bold text-slate-950 num dark:text-white">{int(d.count)}</div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 num">{tnd(d.amount)} TND</div>
+            <div className="mt-2 font-mono text-lg font-bold text-slate-950 num dark:text-white">{int(d.count)}</div>
+            <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 num">{tnd(d.amount)} TND</div>
             <div className="mt-2 flex items-center justify-between text-[10px] num">
               <span className={d.over ? "font-bold text-rose-600 dark:text-rose-400" : "text-slate-400 dark:text-slate-500"}>{d.count}/{d.cap} ({d.pct}%)</span>
               {d.lateCount > 0 && <span className="rounded bg-rose-100 px-1 font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">{d.lateCount} retard</span>}

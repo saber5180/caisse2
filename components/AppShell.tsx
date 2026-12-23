@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Banknote,
   Boxes,
   ChevronsUpDown,
   ClipboardCheck,
@@ -66,7 +67,13 @@ export default function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isControlling = user.department === "CONTROLLING";
+  const canAccessCaisse = ["CONTROLLING", "DISPATCH", "COLLECTION"].includes(user.department);
   const myDept = DEPARTMENTS[user.department];
+  const todayLabel = new Date().toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
   const initials = user.fullName
     .split(" ")
     .map((p) => p[0])
@@ -76,6 +83,7 @@ export default function AppShell({
 
   // Compute current page title for breadcrumb
   const currentTitle = (() => {
+    if (path === "/caisse") return "Poste de Caisse & Trésorerie";
     if (path === "/controlling") return "Tour de Contrôle 360°";
     if (path.startsWith("/controlling/settings")) return "Administration";
     const match = DEPT_ORDER.find((k) => path === DEPARTMENTS[k].home);
@@ -95,20 +103,33 @@ export default function AppShell({
               href="/controlling"
               onClick={onNavigate}
               className={cn(
-                "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition-colors",
+                "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
                 path === "/controlling"
-                  ? "bg-blue-50 font-semibold text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-400"
-                  : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
+                  ? "border-[#1E3A8A] bg-blue-50 font-semibold text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-400"
+                  : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
               )}
             >
               <Radar className="size-4 shrink-0" />
               <span className="truncate">Tour de Contrôle 360°</span>
             </Link>
+            <Link
+              href="/caisse"
+              onClick={onNavigate}
+              className={cn(
+                "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
+                path === "/caisse"
+                  ? "border-emerald-600 bg-emerald-50 font-semibold text-emerald-800 dark:border-emerald-400 dark:bg-emerald-500/15 dark:text-emerald-300"
+                  : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
+              )}
+            >
+              <Banknote className="size-4 shrink-0" />
+              <span className="truncate">Poste de Caisse</span>
+            </Link>
           </div>
 
           <div className="space-y-1">
             <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Services &amp; Caisse (1–7)
+              Services &amp; Flux (1–7)
             </div>
             {DEPT_ORDER.filter((k) => k !== "CONTROLLING").map((k) => {
               const d = DEPARTMENTS[k];
@@ -120,10 +141,10 @@ export default function AppShell({
                   href={d.home}
                   onClick={onNavigate}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition-colors",
+                    "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
                     active
-                      ? "bg-blue-50 font-semibold text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-400"
-                      : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
+                      ? "border-[#1E3A8A] bg-blue-50 font-semibold text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-400"
+                      : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
                   )}
                 >
                   <Icon className="size-4 shrink-0" />
@@ -141,10 +162,10 @@ export default function AppShell({
               href="/controlling/settings"
               onClick={onNavigate}
               className={cn(
-                "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition-colors",
+                "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
                 path.startsWith("/controlling/settings")
-                  ? "bg-blue-50 font-semibold text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-400"
-                  : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
+                  ? "border-[#1E3A8A] bg-blue-50 font-semibold text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-400"
+                  : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
               )}
             >
               <Settings2 className="size-4 shrink-0" />
@@ -160,17 +181,38 @@ export default function AppShell({
             </div>
             {(() => {
               const Icon = DEPT_ICONS[user.department];
+              const active = path === myDept.home;
               return (
                 <Link
                   href={myDept.home}
                   onClick={onNavigate}
-                  className="flex items-center gap-2.5 rounded-md bg-blue-50 px-2.5 py-2 text-[13px] font-semibold text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-400"
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
+                    active
+                      ? "border-[#1E3A8A] bg-blue-50 font-semibold text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-400"
+                      : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
+                  )}
                 >
                   <Icon className="size-4 shrink-0" />
                   <span className="truncate">{DEPT_NAV_LABELS[user.department]}</span>
                 </Link>
               );
             })()}
+            {canAccessCaisse && (
+              <Link
+                href="/caisse"
+                onClick={onNavigate}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-[13px] transition-colors duration-150",
+                  path === "/caisse"
+                    ? "border-emerald-600 bg-emerald-50 font-semibold text-emerald-800 dark:border-emerald-400 dark:bg-emerald-500/15 dark:text-emerald-300"
+                    : "border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100"
+                )}
+              >
+                <Banknote className="size-4 shrink-0" />
+                <span className="truncate">Poste de Caisse</span>
+              </Link>
+            )}
           </div>
 
           <Separator />
@@ -179,7 +221,7 @@ export default function AppShell({
             <div className="font-semibold text-slate-800 dark:text-slate-200">Périmètre isolé</div>
             <p className="mt-1 text-[11.5px] text-slate-500 dark:text-slate-400">{myDept.scope}</p>
             <div className="mt-2.5 border-t border-slate-200/80 pt-2 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:text-slate-400">
-              Devise : <span className="font-semibold text-slate-900 dark:text-slate-100">TND (3 déc.)</span>
+              Devise : <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">TND (3 déc.)</span>
             </div>
           </div>
         </div>
@@ -321,9 +363,16 @@ export default function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <span className="hidden items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 md:inline-flex">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              Caisse active
+            </span>
+            <span className="hidden font-mono text-[11px] text-slate-500 dark:text-slate-400 lg:inline">
+              {todayLabel}
+            </span>
             <ThemeToggle />
-            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              Devise TND
+            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              TND
             </span>
             <form action={logoutAction} className="lg:hidden">
               <Button type="submit" variant="ghost" size="icon" className="size-8 text-slate-500 dark:text-slate-400">

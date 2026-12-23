@@ -377,7 +377,7 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
         cell: ({ row }) => {
           const i = row.original;
           return (
-            <div className="text-right num">
+            <div className="text-right font-mono num">
               <div className="text-[12.5px] font-semibold text-slate-950 dark:text-white">{tnd(i.amount)}</div>
               {i.waiverStatus === "APPROVED" && i.waiverAmount != null && (
                 <div className="text-[10px] font-medium text-purple-700 dark:text-purple-400">Dérog. {tnd(i.waiverAmount)}</div>
@@ -596,12 +596,15 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
       {/* 4 KPI Cards */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((k) => (
-          <div key={k.label} className={clsx("card p-4",
-            k.tone === "red" && "border-rose-200 bg-rose-50/30 dark:border-rose-500/30 dark:bg-rose-500/10",
-            k.tone === "orange" && "border-amber-200 bg-amber-50/30 dark:border-amber-500/30 dark:bg-amber-500/10",
-            k.tone === "purple" && "border-purple-200 bg-purple-50/30 dark:border-purple-500/30 dark:bg-purple-500/10")}>
+          <div key={k.label} className={clsx("card border-t-2 p-4 transition-colors duration-150",
+            k.tone === "red" && "border-t-rose-600 border-rose-200 bg-rose-50/30 dark:border-t-rose-500 dark:border-rose-500/30 dark:bg-rose-500/10",
+            k.tone === "orange" && "border-t-amber-500 border-amber-200 bg-amber-50/30 dark:border-t-amber-400 dark:border-amber-500/30 dark:bg-amber-500/10",
+            k.tone === "purple" && "border-t-purple-600 border-purple-200 bg-purple-50/30 dark:border-t-purple-500 dark:border-purple-500/30 dark:bg-purple-500/10",
+            k.tone === "green" && "border-t-emerald-600 dark:border-t-emerald-500",
+            k.tone === "blue" && "border-t-[#1E3A8A] dark:border-t-blue-500",
+            k.tone === "slate" && "border-t-slate-400 dark:border-t-slate-600")}>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{k.label}</div>
-            <div className={clsx("mt-1.5 text-2xl font-bold tracking-tight num",
+            <div className={clsx("mt-1.5 font-mono text-2xl font-bold tracking-tight num",
               k.tone === "red" ? "text-rose-700 dark:text-rose-400" : k.tone === "green" ? "text-emerald-700 dark:text-emerald-400" : k.tone === "purple" ? "text-purple-800 dark:text-purple-300" : k.tone === "blue" ? "text-[#1E3A8A] dark:text-blue-400" : "text-slate-950 dark:text-white")}>
               {k.value}
             </div>
