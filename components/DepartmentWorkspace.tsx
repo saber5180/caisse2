@@ -14,7 +14,7 @@ import {
 import type { InvoiceDTO, StatementDTO } from "@/lib/data";
 import type { SessionUser } from "@/lib/auth";
 import { CLAIM_CODES, DEPARTMENTS, DEPT_ORDER, type DeptKey } from "@/lib/constants";
-import { date, int, tnd } from "@/lib/format";
+import { date, formatAxisTnd, int, tnd } from "@/lib/format";
 import {
   collectStatementPayment, createConsolidatedInvoice, dispatchGeneralStatement,
   filingAction, manualDispatchInvoices, postStatementInSageX3, saveProcessingAudit,
@@ -387,6 +387,15 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
         },
       },
       {
+        accessorKey: "remark",
+        header: "Remarque / Note",
+        cell: ({ row }) => (
+          <div className="max-w-[180px] truncate text-[11.5px] text-slate-600 dark:text-slate-400" title={row.original.remark}>
+            {row.original.remark || "—"}
+          </div>
+        ),
+      },
+      {
         accessorKey: "paymentMode",
         header: "Mode X3",
         cell: ({ row }) => <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10.5px] text-slate-700 dark:bg-slate-800 dark:text-slate-300">{row.original.paymentMode || "—"}</span>,
@@ -629,7 +638,7 @@ export default function DepartmentWorkspace({ dept, invoices, statements, user }
               <BarChart data={chartData} margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? "#1e293b" : "#f1f5f9"} />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={44} />
+                <YAxis tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => formatAxisTnd(Number(v))} width={54} />
                 <Tooltip
                   cursor={{ fill: isDark ? "rgba(30,41,59,0.5)" : "#f8fafc" }}
                   contentStyle={{

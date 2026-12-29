@@ -137,8 +137,9 @@ async function main() {
     {
       number: "FC2026-00463", date: daysAgo(1), dueDate: daysFromNow(0), clientCode: "CL02450", clientName: "CAFE RESTAURANT LE PALAIS",
       driverCode: "CH-08", driverName: "Karim Gharbi", amount: dec(650.000), paymentMode: "ESPECES",
-      physicalReturnStatus: "RECU", dechargeChecked: true, receptionChecked: true, remark: "TR - Paiement Ticket Resto -> Transfert direct Ticket Resto",
-      customerType: "MISC", isTicketResto: true, department: "COLLECTION", status: "COLLECTION_FOLLOWUP", deptEnteredAt: daysAgo(1),
+      physicalReturnStatus: "RECU", dechargeChecked: true, receptionChecked: true, remark: "TR - Paiement Ticket Resto -> Suivi Ticket Resto",
+      customerType: "MISC", isTicketResto: true, department: "FILING", status: "FILING_CHECK", deptEnteredAt: daysAgo(1),
+      tkHandoverStatus: "PENDING", tkReliquat: dec(650.000), tkDiscountRate: new Prisma.Decimal("12.00"),
     },
 
     // --- Dispatch queue ---
@@ -192,7 +193,8 @@ async function main() {
       number: "FC2026-00470", date: daysAgo(2), dueDate: daysFromNow(5), clientCode: "CL02777", clientName: "PATISSERIE YASMINE",
       driverCode: "CH-14", driverName: "Walid Ayari", amount: dec(895.000), paymentMode: "ESPECES",
       physicalReturnStatus: "RECU", dechargeChecked: true, receptionChecked: true, remark: "TICKET RESTO - Lot 45 tickets",
-      customerType: "MISC", isTicketResto: true, department: "COLLECTION", status: "COLLECTION_FOLLOWUP", deptEnteredAt: daysAgo(2),
+      customerType: "MISC", isTicketResto: true, department: "FILING", status: "FILING_CHECK", deptEnteredAt: daysAgo(2),
+      tkHandoverStatus: "PENDING", tkReliquat: dec(895.000), tkDiscountRate: new Prisma.Decimal("12.00"),
     },
 
     // --- Claims (CA, DP, RT) ---

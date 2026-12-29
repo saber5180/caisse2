@@ -118,6 +118,7 @@ export const STATUSES: Record<string, { label: string; tone: "blue" | "green" | 
   PAYMENT_SENT: { label: "Relevé envoyé (15j)", tone: "purple" },
   POSTING_PENDING: { label: "À imputer Sage X3", tone: "orange" },
   PAID_SETTLED: { label: "Payée / Soldée", tone: "green" },
+  TK_ARCHIVED: { label: "Archivée Ticket Resto", tone: "green" },
 };
 
 export const CLAIM_CODES: Record<string, { code: string; label: string; en: string }> = {
@@ -182,6 +183,14 @@ export const ACTION_LABELS: Record<string, string> = {
   WAIVER_REJECT: "Dérogation Refusée (Controlling)",
   ATTACHMENT_ADD: "Pièce jointe ajoutée",
   ATTACHMENT_DELETE: "Pièce jointe supprimée",
+  REMARK_UPDATE: "Remarque / Note modifiée",
+  FILING_BATCH_TRANSFER: "Transfert groupé vers Traitement",
+  ARCHIVE_GMS_COPY: "Copie archivée (Archive GMS)",
+  FILING_TO_COLLECTION: "Archivée & transférée → Recouvrement",
+  TK_HANDOVER_ACCEPT: "Passation Ticket Resto acceptée",
+  TK_UPDATE: "Calcul Ticket Resto mis à jour",
+  TK_TRANSFER_NEXT: "Ticket Resto transféré (Écart négatif)",
+  TK_ARCHIVE: "Ticket Resto archivé (Soldé 0,000)",
 };
 
 /** Détection insensible à la casse des mots-clés Ticket Resto (TR, MN, TK, TIKE RESTO, TICKET RESTO) */

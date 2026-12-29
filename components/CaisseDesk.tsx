@@ -34,7 +34,7 @@ import {
 import clsx from "clsx";
 import type { InvoiceDTO } from "@/lib/data";
 import type { SessionUser } from "@/lib/auth";
-import { date, int, tnd, tndFull } from "@/lib/format";
+import { date, formatAxisTnd, int, tnd, tndFull } from "@/lib/format";
 import { settleMiscAtCashier } from "@/app/actions";
 import { exportHandoverSlipPdf, exportInvoicesPdf, exportUpdatedGlobalSheetXlsx } from "@/lib/exporters";
 import { Button } from "@/components/shadcn/button";
@@ -352,7 +352,7 @@ export default function CaisseDesk({
               <BarChart data={instrumentStats} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? "#1E293B" : "#F1F5F9"} />
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: isDark ? "#94A3B8" : "#475569" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: isDark ? "#94A3B8" : "#475569" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={42} />
+                <YAxis tick={{ fontSize: 11, fill: isDark ? "#94A3B8" : "#475569" }} axisLine={false} tickLine={false} tickFormatter={(v) => formatAxisTnd(Number(v))} width={54} />
                 <Tooltip
                   cursor={{ fill: isDark ? "rgba(30,41,59,0.5)" : "#F8FAFC" }}
                   contentStyle={tooltipStyle}

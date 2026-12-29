@@ -11,7 +11,7 @@ import type { ImportReportDTO, InvoiceDTO } from "@/lib/data";
 import type { SessionUser } from "@/lib/auth";
 import type { Rule } from "@/lib/sla";
 import { ACTION_LABELS, DEPARTMENTS, DEPT_ORDER, WAIVER_REASONS, type DeptKey } from "@/lib/constants";
-import { date, dateTime, int, tnd, tndFull } from "@/lib/format";
+import { date, dateTime, formatAxisTnd, int, tnd, tndFull } from "@/lib/format";
 import { decideCommercialWaiver, exportDatabaseBackupJson, searchAuditByNumber, type AuditSearchDTO } from "@/app/actions";
 import { exportUpdatedGlobalSheetXlsx } from "@/lib/exporters";
 import { CustomerBadge, DeptBadge, Empty, SlaPill, StatusBadge, WaiverBadge } from "./ui";
@@ -236,7 +236,7 @@ export default function ControlTower({ user, invoices, rules, reports }: Props) 
               <BarChart data={deptStats} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? "#1e293b" : "#f1f5f9"} />
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={44} />
+                <YAxis tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => formatAxisTnd(Number(v))} width={54} />
                 <Tooltip
                   cursor={{ fill: isDark ? "rgba(30,41,59,0.5)" : "#f8fafc" }}
                   contentStyle={{

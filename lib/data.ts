@@ -23,6 +23,20 @@ export type InvoiceDTO = {
   status: string;
   deptEnteredAt: string;
   driverFollowUpNote: string;
+  filingArchivedToCollection: boolean;
+  filingArchivedToCollectionAt: string | null;
+  tkHandoverStatus: string;
+  tkHandoverAcceptedAt: string | null;
+  tkHandoverAcceptedBy: string | null;
+  tkReliquat: number | null;
+  tkGrossAmount: number | null;
+  tkDiscountRate: number;
+  tkDiscountAmount: number | null;
+  tkNetAmount: number | null;
+  tkDiffAmount: number | null;
+  tkArchived: boolean;
+  tkArchivedAt: string | null;
+  tkArchivedBy: string | null;
   claimCode: string | null;
   claimLabel: string | null;
   claimFormReceived: boolean;
@@ -103,6 +117,35 @@ export type AttachmentDTO = {
   createdAt: string;
 };
 
+export type FilingGmsArchiveDTO = {
+  id: string;
+  invoiceNumber: string;
+  date: string;
+  dueDate: string | null;
+  clientCode: string;
+  clientName: string;
+  driverCode: string;
+  driverName: string;
+  amount: number;
+  paymentMode: string;
+  dechargeChecked: boolean;
+  receptionChecked: boolean;
+  remark: string;
+  status: string;
+  transferredAt: string;
+  transferredBy: string;
+  transferredByUser: string;
+  attachmentCount: number;
+  attachments: { id: string; fileName: string; mimeType: string; sizeBytes: number; category: string }[];
+};
+
+export type FilingSidebarCounts = {
+  gms: number;
+  tk: number;
+  archiveGms: number;
+  archiveTk: number;
+};
+
 export async function getRules(): Promise<Record<string, Rule>> {
   const rows = await prisma.slaRule.findMany();
   return Object.fromEntries(rows.map((r) => [r.key, r]));
@@ -146,6 +189,20 @@ export async function getInvoices(filter?: { department?: string; includeSettled
     status: i.status,
     deptEnteredAt: i.deptEnteredAt.toISOString(),
     driverFollowUpNote: i.driverFollowUpNote,
+    filingArchivedToCollection: i.filingArchivedToCollection,
+    filingArchivedToCollectionAt: i.filingArchivedToCollectionAt?.toISOString() ?? null,
+    tkHandoverStatus: i.tkHandoverStatus,
+    tkHandoverAcceptedAt: i.tkHandoverAcceptedAt?.toISOString() ?? null,
+    tkHandoverAcceptedBy: i.tkHandoverAcceptedBy,
+    tkReliquat: i.tkReliquat == null ? null : Number(i.tkReliquat),
+    tkGrossAmount: i.tkGrossAmount == null ? null : Number(i.tkGrossAmount),
+    tkDiscountRate: Number(i.tkDiscountRate),
+    tkDiscountAmount: i.tkDiscountAmount == null ? null : Number(i.tkDiscountAmount),
+    tkNetAmount: i.tkNetAmount == null ? null : Number(i.tkNetAmount),
+    tkDiffAmount: i.tkDiffAmount == null ? null : Number(i.tkDiffAmount),
+    tkArchived: i.tkArchived,
+    tkArchivedAt: i.tkArchivedAt?.toISOString() ?? null,
+    tkArchivedBy: i.tkArchivedBy,
     claimCode: i.claimCode,
     claimLabel: i.claimLabel,
     claimFormReceived: i.claimFormReceived,
@@ -247,3 +304,87 @@ export async function getUsersList() {
   return rows.map((u) => ({ ...u, createdAt: u.createdAt.toISOString() }));
 }
 export type UserDTO = Awaited<ReturnType<typeof getUsersList>>[number];
+
+export async function getFilingGmsArchives(): Promise<FilingGmsArchiveDTO[]> {
+  const rows = await prisma.filingGmsArchive.findMany({
+    orderBy: { transferredAt: "desc" },
+  });
+  return rows.map((a) => {
+    let attachments: FilingGmsArchiveDTO["attachments"] = [];
+    try {
+      const parsed = JSON.parse(a.attachmentsJson);
+      if (Array.isArray(parsed)) attachments = parsed;
+    } catch {
+      attachments = [];
+    }
+    return {
+      id: a.id,
+      invoiceNumber: a.invoiceNumber,
+      date: a.date.toISOString(),
+      dueDate: a.dueDate?.toISOString() ?? null,
+      clientCode: a.clientCode,
+      clientName: a.clientName,
+      driverCode: a.driverCode,
+      driverName: a.driverName,
+      amount: Number(a.amount),
+      paymentMode: a.paymentMode,
+      dechargeChecked: a.dechargeChecked,
+      receptionChecked: a.receptionChecked,
+      remark: a.remark,
+      status: a.status,
+      transferredAt: a.transferredAt.toISOString(),
+      transferredBy: a.transferredBy,
+      transferredByUser: a.transferredByUser,
+      attachmentCount: a.attachmentCount,
+      attachments,
+    };
+  });
+}
+
+export async function getFilingSidebarCounts(): Promise<FilingSidebarCounts> {
+  const [gms, tk, archiveGms, archiveTk] = await Promise.all([
+    prisma.invoice.count({
+      where: {
+        customerType: "GMS",
+        isTicketResto: false,
+        OR: [
+          { department: "FILING" },
+          { filingArchivedToCollection: true },
+        ],
+      },
+    }),
+    prisma.invoice.count({
+      where: {
+        department: "FILING",
+        isTicketResto: true,
+        tkArchived: false,
+      },
+    }),
+    prisma.filingGmsArchive.count(),
+    prisma.invoice.count({
+      where: {
+        isTicketResto: true,
+        tkArchived: true,
+      },
+    }),
+  ]);
+  return { gms, tk, archiveGms, archiveTk };
+}
+
+export async function getFilingWorkspaceData() {
+  const [allInvoices, gmsArchives] = await Promise.all([
+    getInvoices(),
+    getFilingGmsArchives(),
+  ]);
+  const gmsInvoices = allInvoices.filter(
+    (i) => i.customerType === "GMS" && !i.isTicketResto && (i.department === "FILING" || i.filingArchivedToCollection)
+  );
+  const tkInvoices = allInvoices.filter(
+    (i) => i.department === "FILING" && i.isTicketResto && !i.tkArchived
+  );
+  const tkArchives = allInvoices.filter(
+    (i) => i.isTicketResto && i.tkArchived
+  );
+  return { gmsInvoices, tkInvoices, gmsArchives, tkArchives, allInvoices };
+}
+export type FilingWorkspaceData = Awaited<ReturnType<typeof getFilingWorkspaceData>>;

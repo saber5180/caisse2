@@ -1,10 +1,12 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
+  Archive,
   Banknote,
   Boxes,
+  Building2,
   ChevronsUpDown,
   ClipboardCheck,
   FileSearch,
@@ -14,6 +16,7 @@ import {
   Radar,
   Settings2,
   ShieldAlert,
+  Ticket,
   Wallet,
   Workflow,
   X,
@@ -21,6 +24,7 @@ import {
 import { logoutAction } from "@/app/actions";
 import { DEPARTMENTS, DEPT_ORDER, type DeptKey } from "@/lib/constants";
 import type { SessionUser } from "@/lib/auth";
+import type { FilingSidebarCounts } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/shadcn/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -55,19 +59,31 @@ const DEPT_NAV_LABELS: Record<DeptKey, string> = {
   CONTROLLING: "Tour de Contrôle 360°",
 };
 
-export default function AppShell({
+const FILING_VIEW_LABELS: Record<string, string> = {
+  gms: "2. Suivi Classement · Suivi GMS",
+  tk: "2. Suivi Classement · Suivi Ticket Resto",
+  "archive-gms": "Archives · Archive GMS",
+  "archive-tk": "Archives · Archive Ticket Resto",
+};
+
+function AppShellInner({
   user,
+  filingCounts,
   children,
 }: {
   user: SessionUser;
+  filingCounts?: FilingSidebarCounts;
   children: React.ReactNode;
 }) {
   const path = usePathname();
+  const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isControlling = user.department === "CONTROLLING";
   const canAccessCaisse = ["CONTROLLING", "DISPATCH", "COLLECTION"].includes(user.department);
   const myDept = DEPARTMENTS[user.department];
+  const counts = filingCounts ?? { gms: 0, tk: 0, archiveGms: 0, archiveTk: 0 };
+  const activeFilingView = path === "/dept/filing" ? (searchParams.get("view") || "gms") : "";
   const todayLabel = new Date().toLocaleDateString("fr-FR", {
     day: "2-digit",
     month: "short",
@@ -84,6 +100,9 @@ export default function AppShell({
     if (path === "/caisse") return "Poste de Caisse & Trésorerie";
     if (path === "/controlling") return "Tour de Contrôle 360°";
     if (path.startsWith("/controlling/settings")) return "Administration";
+    if (path === "/dept/filing" && activeFilingView in FILING_VIEW_LABELS) {
+      return FILING_VIEW_LABELS[activeFilingView];
+    }
     const match = DEPT_ORDER.find((k) => path === DEPARTMENTS[k].home);
     if (match) return DEPT_NAV_LABELS[match];
     return myDept.label;
@@ -98,6 +117,116 @@ export default function AppShell({
           : "border-amber-400 bg-white/[0.08] font-semibold text-white"
         : "border-transparent font-medium text-slate-400 hover:bg-white/[0.05] hover:text-slate-100"
     );
+
+  const filingSubLinks = (onNavigate?: () => void, indented = false) => {
+    const activeItems = [
+      { view: "gms", label: "Suivi GMS", count: counts.gms, icon: Building2 },
+      { view: "tk", label: "Suivi Ticket Resto", count: counts.tk, icon: Ticket },
+    ];
+    const archiveItems = [
+      { view: "archive-gms", label: "Archive GMS", count: counts.archiveGms, icon: Archive },
+      { view: "archive-tk", label: "Archive Ticket Resto", count: counts.archiveTk, icon: Ticket },
+    ];
+
+    const renderBadge = (count: number, active: boolean) => (
+      <span
+        className={cn(
+          "ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold num",
+          active
+            ? "bg-amber-400/25 text-amber-200"
+            : "bg-white/[0.08] text-slate-300"
+        )}
+      >
+        {count}
+      </span>
+    );
+
+    if (indented) {
+      return (
+        <div className="ml-4 space-y-0.5 border-l border-white/10 pl-2 pt-0.5">
+          {[...activeItems, ...archiveItems].map((item) => {
+            const Icon = item.icon;
+            const active = path === "/dept/filing" && activeFilingView === item.view;
+            return (
+              <Link
+                key={item.view}
+                href={`/dept/filing?view=${item.view}`}
+                onClick={onNavigate}
+                className={cn(
+                  "flex items-center gap-2 rounded-md px-2 py-1.5 text-[12px] transition-colors",
+                  active
+                    ? "bg-white/[0.1] font-semibold text-amber-200"
+                    : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-100"
+                )}
+              >
+                <Icon className="size-3.5 shrink-0" />
+                <span className="truncate">{item.label}</span>
+                {renderBadge(item.count, active)}
+              </Link>
+            );
+          })}
+        </div>
+      );
+    }
+
+    return (
+      <>
+        <div className="space-y-1">
+          <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            2. Suivi Classement
+          </div>
+          {activeItems.map((item) => {
+            const Icon = item.icon;
+            const active = path === "/dept/filing" && activeFilingView === item.view;
+            return (
+              <Link
+                key={item.view}
+                href={`/dept/filing?view=${item.view}`}
+                onClick={onNavigate}
+                className={navLinkClass(active, "gold")}
+              >
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0 transition-colors",
+                    active ? "text-amber-300" : "text-slate-500 group-hover:text-slate-200"
+                  )}
+                />
+                <span className="truncate">{item.label}</span>
+                {renderBadge(item.count, active)}
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="space-y-1">
+          <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            Archives
+          </div>
+          {archiveItems.map((item) => {
+            const Icon = item.icon;
+            const active = path === "/dept/filing" && activeFilingView === item.view;
+            return (
+              <Link
+                key={item.view}
+                href={`/dept/filing?view=${item.view}`}
+                onClick={onNavigate}
+                className={navLinkClass(active, "gold")}
+              >
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0 transition-colors",
+                    active ? "text-amber-300" : "text-slate-500 group-hover:text-slate-200"
+                  )}
+                />
+                <span className="truncate">{item.label}</span>
+                {renderBadge(item.count, active)}
+              </Link>
+            );
+          })}
+        </div>
+      </>
+    );
+  };
 
   const renderNav = (onNavigate?: () => void) => (
     <div className="flex-1 space-y-5 overflow-y-auto p-3 scroll-thin">
@@ -144,20 +273,22 @@ export default function AppShell({
               const Icon = DEPT_ICONS[k];
               const active = path === d.home;
               return (
-                <Link
-                  key={k}
-                  href={d.home}
-                  onClick={onNavigate}
-                  className={navLinkClass(active, "gold")}
-                >
-                  <Icon
-                    className={cn(
-                      "size-4 shrink-0 transition-colors",
-                      active ? "text-amber-300" : "text-slate-500 group-hover:text-slate-200"
-                    )}
-                  />
-                  <span className="truncate">{DEPT_NAV_LABELS[k]}</span>
-                </Link>
+                <div key={k}>
+                  <Link
+                    href={k === "FILING" ? "/dept/filing?view=gms" : d.home}
+                    onClick={onNavigate}
+                    className={navLinkClass(active, "gold")}
+                  >
+                    <Icon
+                      className={cn(
+                        "size-4 shrink-0 transition-colors",
+                        active ? "text-amber-300" : "text-slate-500 group-hover:text-slate-200"
+                      )}
+                    />
+                    <span className="truncate">{DEPT_NAV_LABELS[k]}</span>
+                  </Link>
+                  {k === "FILING" && filingSubLinks(onNavigate, true)}
+                </div>
               );
             })}
           </div>
@@ -181,6 +312,18 @@ export default function AppShell({
             </Link>
           </div>
         </>
+      ) : user.department === "FILING" ? (
+        <div className="space-y-4">
+          {filingSubLinks(onNavigate, false)}
+
+          <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs leading-relaxed text-slate-300">
+            <div className="font-semibold text-amber-200">Périmètre isolé</div>
+            <p className="mt-1 text-[11.5px] text-slate-400">{myDept.scope}</p>
+            <div className="mt-2.5 border-t border-white/10 pt-2 text-[11px] font-medium text-slate-400">
+              Devise : <span className="font-mono font-semibold text-white">TND (3 déc.)</span>
+            </div>
+          </div>
+        </div>
       ) : (
         <div className="space-y-4">
           <div className="space-y-1">
@@ -390,5 +533,17 @@ export default function AppShell({
         </main>
       </div>
     </div>
+  );
+}
+
+export default function AppShell(props: {
+  user: SessionUser;
+  filingCounts?: FilingSidebarCounts;
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090D16]" />}>
+      <AppShellInner {...props} />
+    </Suspense>
   );
 }

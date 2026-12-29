@@ -250,11 +250,11 @@ export async function importSageX3V3(formData: FormData): Promise<{ ok: boolean;
           routedClaims++;
           routeReason = `Priorité 1 · Réclamation Sage X3 (${claimDef.code} - ${claimDef.label})`;
         } else if (isTicketResto) {
-          // Priority 2 — Ticket Resto (TR, MN, TK, TIKE RESTO, TICKET RESTO)
-          department = "COLLECTION";
-          status = "COLLECTION_FOLLOWUP";
+          // Priority 2 — Ticket Resto (TR, MN, TK, TIKE RESTO, TICKET RESTO) -> Suivi Classement (Ticket Resto)
+          department = "FILING";
+          status = "FILING_CHECK";
           routedTicketResto++;
-          routeReason = "Priorité 2 · Détection Ticket Resto (TR) → File Ticket Resto";
+          routeReason = "Priorité 2 · Détection Ticket Resto (TR) → Suivi Ticket Resto (Attente passation)";
         } else if (physicalReturnStatus === "NON_RECU") {
           // Priority 3 — Unreturned Physical Invoice (NON_RECU)
           department = "COLLECTION";
@@ -283,6 +283,13 @@ export async function importSageX3V3(formData: FormData): Promise<{ ok: boolean;
             customerType, isTicketResto, driverAlert, department, status, deptEnteredAt: now,
             claimCode: claimDef?.code ?? null,
             claimLabel: claimDef?.label ?? null,
+            ...(isTicketResto && !claimDef
+              ? {
+                  tkHandoverStatus: "PENDING",
+                  tkReliquat: dec(amount),
+                  tkDiscountRate: new Prisma.Decimal("12.00"),
+                }
+              : {}),
           },
         });
         await logAudit(tx, user, number, "IMPORT_SAGE_X3", {
@@ -340,9 +347,27 @@ export async function manualDispatchInvoices(numbers: string[], targetDept: Dept
       for (const n of numbers) {
         const inv = await tx.invoice.findUnique({ where: { number: n } });
         if (!inv) continue;
+        const isTk = inv.isTicketResto || detectTicketResto(inv.remark);
         await tx.invoice.update({
           where: { number: n },
-          data: { department: targetDept, status: nextStatus, deptEnteredAt: now },
+          data: {
+            department: targetDept,
+            status: nextStatus,
+            deptEnteredAt: now,
+            ...(targetDept === "FILING"
+              ? {
+                  filingArchivedToCollection: false,
+                  ...(isTk
+                    ? {
+                        isTicketResto: true,
+                        tkHandoverStatus: inv.tkHandoverStatus === "ACCEPTED" ? "ACCEPTED" : "PENDING",
+                        tkReliquat: inv.tkReliquat ?? inv.amount,
+                        tkArchived: false,
+                      }
+                    : {}),
+                }
+              : {}),
+          },
         });
         await logAudit(tx, user, n, "DISPATCH_MANUAL", {
           fromDept: inv.department,
@@ -389,6 +414,9 @@ export async function updateFilingCheckboxes(
 }
 
 export async function filingAction(number: string, action: "TO_PROCESSING" | "TO_COLLECTION" | "ARCHIVE_HOLD", note?: string): Promise<Result> {
+  if (action === "TO_PROCESSING") {
+    return filingTransferToProcessing([number], note);
+  }
   try {
     const user = await requireUser();
     const inv = await prisma.invoice.findUnique({ where: { number } });
@@ -397,28 +425,21 @@ export async function filingAction(number: string, action: "TO_PROCESSING" | "TO
 
     await prisma.$transaction(async (tx) => {
       const now = new Date();
-      if (action === "TO_PROCESSING") {
-        if (!inv.dechargeChecked || !inv.receptionChecked) {
-          if (!(inv.waiverStatus === "APPROVED" && inv.waiverReason === "NO_STAMP_AUTH")) {
-            throw new Error("Les 2 cases (Décharge + Réception BRV) doivent être cochées avant l'envoi au Traitement.");
-          }
-        }
+      if (action === "TO_COLLECTION") {
         await tx.invoice.update({
           where: { number },
-          data: { department: "PROCESSING", status: "PROCESSING_AUDIT", deptEnteredAt: now },
+          data: {
+            department: "COLLECTION",
+            status: "COLLECTION_FOLLOWUP",
+            driverAlert: true,
+            deptEnteredAt: now,
+            filingArchivedToCollection: true,
+            filingArchivedToCollectionAt: now,
+          },
         });
-        await logAudit(tx, user, number, "TRANSFER", {
-          fromDept: "FILING", toDept: "PROCESSING", fromStatus: inv.status, toStatus: "PROCESSING_AUDIT",
-          details: note || "Dossier GMS complet (Décharge + BRV) → Traitement",
-        });
-      } else if (action === "TO_COLLECTION") {
-        await tx.invoice.update({
-          where: { number },
-          data: { department: "COLLECTION", status: "COLLECTION_FOLLOWUP", driverAlert: true, deptEnteredAt: now },
-        });
-        await logAudit(tx, user, number, "TRANSFER", {
+        await logAudit(tx, user, number, "FILING_TO_COLLECTION", {
           fromDept: "FILING", toDept: "COLLECTION", fromStatus: inv.status, toStatus: "COLLECTION_FOLLOWUP",
-          details: note || `Case non cochée (Décharge: ${inv.dechargeChecked ? "OUI" : "NON"}, BRV: ${inv.receptionChecked ? "OUI" : "NON"}) → Recouvrement`,
+          details: note || `Case non cochée (Décharge: ${inv.dechargeChecked ? "OUI" : "NON"}, BRV: ${inv.receptionChecked ? "OUI" : "NON"}) → Recouvrement (Archivée dans Incomplets)`,
         });
       } else {
         await tx.invoice.update({
@@ -434,8 +455,314 @@ export async function filingAction(number: string, action: "TO_PROCESSING" | "TO
     refresh();
     return {
       ok: true,
-      message: action === "TO_PROCESSING" ? "Dossier complet envoyé au Traitement." : action === "TO_COLLECTION" ? "Facture transférée au Recouvrement." : "Dossier archivé en attente.",
+      message: action === "TO_COLLECTION" ? "Facture transférée au Recouvrement et archivée dans Incomplets." : "Dossier archivé en attente.",
     };
+  } catch (e) { return fail(e); }
+}
+
+/** Dual Action V3.1 : Transfert groupé (ou unitaire) vers Service Traitement + copie lecture seule dans Archive GMS */
+export async function filingTransferToProcessing(numbers: string[], note?: string): Promise<Result> {
+  try {
+    const user = await requireUser();
+    if (!["FILING", "CONTROLLING"].includes(user.department)) {
+      throw new Error("Action réservée au Suivi Classement ou Controlling.");
+    }
+    const unique = [...new Set(numbers.map((n) => n.trim()).filter(Boolean))];
+    if (!unique.length) throw new Error("Aucune facture sélectionnée.");
+
+    await prisma.$transaction(async (tx) => {
+      const now = new Date();
+      for (const number of unique) {
+        const inv = await tx.invoice.findUnique({ where: { number } });
+        if (!inv) throw new Error(`Facture ${number} introuvable.`);
+        if (!canActOnInvoice(user, inv.department)) throw new Error(`Accès refusé pour ${number}.`);
+        if (!inv.dechargeChecked || !inv.receptionChecked) {
+          if (!(inv.waiverStatus === "APPROVED" && inv.waiverReason === "NO_STAMP_AUTH")) {
+            throw new Error(`${number} : les 2 cases (Décharge + Réception BRV) doivent être cochées avant transfert.`);
+          }
+        }
+        const atts = await tx.attachment.findMany({
+          where: { invoiceNumber: number },
+          select: { id: true, fileName: true, mimeType: true, sizeBytes: true, category: true },
+          orderBy: { createdAt: "desc" },
+        });
+        await tx.invoice.update({
+          where: { number },
+          data: {
+            department: "PROCESSING",
+            status: "PROCESSING_AUDIT",
+            deptEnteredAt: now,
+            filingArchivedToCollection: false,
+          },
+        });
+        await tx.filingGmsArchive.create({
+          data: {
+            invoiceNumber: inv.number,
+            date: inv.date,
+            dueDate: inv.dueDate,
+            clientCode: inv.clientCode,
+            clientName: inv.clientName,
+            driverCode: inv.driverCode,
+            driverName: inv.driverName,
+            amount: inv.amount,
+            paymentMode: inv.paymentMode,
+            dechargeChecked: inv.dechargeChecked,
+            receptionChecked: inv.receptionChecked,
+            remark: inv.remark,
+            status: "Transférée Traitement",
+            transferredAt: now,
+            transferredBy: user.fullName,
+            transferredByUser: user.username,
+            attachmentCount: atts.length,
+            attachmentsJson: JSON.stringify(atts),
+          },
+        });
+        await logAudit(tx, user, number, "FILING_BATCH_TRANSFER", {
+          fromDept: "FILING",
+          toDept: "PROCESSING",
+          fromStatus: inv.status,
+          toStatus: "PROCESSING_AUDIT",
+          details: note || `Regroupement (${unique.length} facture(s)) → Service Traitement`,
+        });
+        await logAudit(tx, user, number, "ARCHIVE_GMS_COPY", {
+          fromDept: "FILING",
+          toDept: "ARCHIVE_GMS",
+          details: `Copie lecture seule enregistrée dans Archive GMS (${atts.length} pièce(s) jointe(s))`,
+        });
+      }
+    });
+    refresh();
+    return {
+      ok: true,
+      message: `${unique.length} facture(s) transférée(s) vers Service Traitement et copiée(s) dans Archive GMS.`,
+    };
+  } catch (e) { return fail(e); }
+}
+
+/** V3.1 : Enregistrement de la Remarque / Note interne persistante */
+export async function saveInvoiceRemark(number: string, remark: string): Promise<Result> {
+  try {
+    const user = await requireUser();
+    const inv = await prisma.invoice.findUnique({ where: { number } });
+    if (!inv) throw new Error("Facture introuvable.");
+    if (!canActOnInvoice(user, inv.department) && user.department !== "CONTROLLING") {
+      throw new Error("Accès refusé à cette facture.");
+    }
+    const clean = remark.trim();
+    await prisma.$transaction(async (tx) => {
+      await tx.invoice.update({
+        where: { number },
+        data: { remark: clean },
+      });
+      await logAudit(tx, user, number, "REMARK_UPDATE", {
+        fromDept: inv.department,
+        toDept: inv.department,
+        details: clean ? `Note : « ${clean} »` : "Note effacée",
+      });
+    });
+    refresh();
+    return { ok: true, message: "Remarque / Note enregistrée." };
+  } catch (e) { return fail(e); }
+}
+
+/* ============================================================================
+ * 4b. V3.1 SUIVI TICKET RESTO (Passation, Remise 12%, DIFF. TK & Archivage)
+ * ========================================================================== */
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
+export async function acceptTicketRestoHandover(number: string): Promise<Result> {
+  try {
+    const user = await requireUser();
+    if (!["FILING", "CONTROLLING"].includes(user.department)) {
+      throw new Error("Action réservée au Suivi Classement ou Controlling.");
+    }
+    const inv = await prisma.invoice.findUnique({ where: { number } });
+    if (!inv) throw new Error("Facture introuvable.");
+    if (!inv.isTicketResto) throw new Error("Cette facture n'est pas marquée Ticket Resto.");
+
+    const now = new Date();
+    await prisma.$transaction(async (tx) => {
+      await tx.invoice.update({
+        where: { number },
+        data: {
+          tkHandoverStatus: "ACCEPTED",
+          tkHandoverAcceptedAt: now,
+          tkHandoverAcceptedBy: user.fullName,
+          tkReliquat: inv.tkReliquat ?? inv.amount,
+          tkDiscountRate: inv.tkDiscountRate ?? new Prisma.Decimal("12.00"),
+        },
+      });
+      await logAudit(tx, user, number, "TK_HANDOVER_ACCEPT", {
+        fromDept: "DISPATCH",
+        toDept: "FILING",
+        details: `Passation Ticket Resto acceptée par ${user.fullName} (@${user.username})`,
+      });
+    });
+    refresh();
+    return { ok: true, message: `Passation de ${number} acceptée. Les champs Ticket Resto sont déverrouillés.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function saveTicketRestoCalculation(
+  number: string,
+  input: { reliquat: number; grossAmount: number; discountRate?: number }
+): Promise<Result> {
+  try {
+    const user = await requireUser();
+    if (!["FILING", "CONTROLLING"].includes(user.department)) {
+      throw new Error("Action réservée au Suivi Classement ou Controlling.");
+    }
+    const inv = await prisma.invoice.findUnique({ where: { number } });
+    if (!inv) throw new Error("Facture introuvable.");
+    if (inv.tkHandoverStatus !== "ACCEPTED") {
+      throw new Error("Veuillez d'abord accepter la passation pour déverrouiller les montants Ticket Resto.");
+    }
+    const reliquat = Number(input.reliquat);
+    const gross = Number(input.grossAmount);
+    const rate = input.discountRate != null && Number.isFinite(Number(input.discountRate)) ? Number(input.discountRate) : 12;
+    if (!Number.isFinite(reliquat) || reliquat < 0) throw new Error("Reliquat invalide.");
+    if (!Number.isFinite(gross) || gross < 0) throw new Error("Montant TK Brut invalide.");
+    if (rate < 0 || rate > 100) throw new Error("Taux de remise invalide (0–100%).");
+
+    const discountAmount = round3((gross * rate) / 100);
+    const netAmount = round3(gross - discountAmount);
+    const diffAmount = round3(netAmount - reliquat);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.invoice.update({
+        where: { number },
+        data: {
+          tkReliquat: dec(reliquat),
+          tkGrossAmount: dec(gross),
+          tkDiscountRate: new Prisma.Decimal(rate.toFixed(2)),
+          tkDiscountAmount: dec(discountAmount),
+          tkNetAmount: dec(netAmount),
+          tkDiffAmount: dec(diffAmount),
+        },
+      });
+      await logAudit(tx, user, number, "TK_UPDATE", {
+        fromDept: "FILING",
+        toDept: "FILING",
+        details: `Reliquat: ${reliquat.toFixed(3)} · TK Brut: ${gross.toFixed(3)} · Remise ${rate}%: ${discountAmount.toFixed(3)} · TK Net: ${netAmount.toFixed(3)} · DIFF. TK: ${diffAmount > 0 ? "+" : ""}${diffAmount.toFixed(3)} TND`,
+      });
+    });
+    refresh();
+    return { ok: true, message: `Calcul Ticket Resto enregistré (DIFF. TK : ${diffAmount > 0 ? "+" : ""}${diffAmount.toFixed(3)} TND).` };
+  } catch (e) { return fail(e); }
+}
+
+export async function ticketRestoRouteNext(
+  number: string,
+  input?: { reliquat: number; grossAmount: number; discountRate?: number }
+): Promise<Result> {
+  try {
+    const user = await requireUser();
+    if (!["FILING", "CONTROLLING"].includes(user.department)) {
+      throw new Error("Action réservée au Suivi Classement ou Controlling.");
+    }
+    const inv = await prisma.invoice.findUnique({ where: { number } });
+    if (!inv) throw new Error("Facture introuvable.");
+    if (inv.tkHandoverStatus !== "ACCEPTED") {
+      throw new Error("Veuillez d'abord accepter la passation.");
+    }
+
+    const reliquat = input ? Number(input.reliquat) : Number(inv.tkReliquat ?? inv.amount);
+    const gross = input ? Number(input.grossAmount) : Number(inv.tkGrossAmount ?? 0);
+    const rate = input?.discountRate != null ? Number(input.discountRate) : Number(inv.tkDiscountRate ?? 12);
+    const discountAmount = round3((gross * rate) / 100);
+    const netAmount = round3(gross - discountAmount);
+    const diffAmount = round3(netAmount - reliquat);
+
+    if (diffAmount >= 0) {
+      throw new Error("Le transfert automatique vers le service suivant s'applique lorsque DIFF. TK < 0,000 TND.");
+    }
+
+    const now = new Date();
+    await prisma.$transaction(async (tx) => {
+      await tx.invoice.update({
+        where: { number },
+        data: {
+          tkReliquat: dec(reliquat),
+          tkGrossAmount: dec(gross),
+          tkDiscountRate: new Prisma.Decimal(rate.toFixed(2)),
+          tkDiscountAmount: dec(discountAmount),
+          tkNetAmount: dec(netAmount),
+          tkDiffAmount: dec(diffAmount),
+          department: "COLLECTION",
+          status: "COLLECTION_FOLLOWUP",
+          deptEnteredAt: now,
+        },
+      });
+      await logAudit(tx, user, number, "TK_TRANSFER_NEXT", {
+        fromDept: "FILING",
+        toDept: "COLLECTION",
+        fromStatus: inv.status,
+        toStatus: "COLLECTION_FOLLOWUP",
+        details: `DIFF. TK négatif (${diffAmount.toFixed(3)} TND) · TK Net ${netAmount.toFixed(3)} / Reliquat ${reliquat.toFixed(3)} → Service Recouvrement`,
+      });
+    });
+    refresh();
+    return { ok: true, message: `Facture ${number} transférée au service suivant (DIFF. TK : ${diffAmount.toFixed(3)} TND).` };
+  } catch (e) { return fail(e); }
+}
+
+export async function archiveTicketResto(
+  number: string,
+  input?: { reliquat: number; grossAmount: number; discountRate?: number }
+): Promise<Result> {
+  try {
+    const user = await requireUser();
+    if (!["FILING", "CONTROLLING"].includes(user.department)) {
+      throw new Error("Action réservée au Suivi Classement ou Controlling.");
+    }
+    const inv = await prisma.invoice.findUnique({ where: { number } });
+    if (!inv) throw new Error("Facture introuvable.");
+    if (inv.tkHandoverStatus !== "ACCEPTED") {
+      throw new Error("Veuillez d'abord accepter la passation.");
+    }
+
+    const reliquat = input ? Number(input.reliquat) : Number(inv.tkReliquat ?? inv.amount);
+    const gross = input ? Number(input.grossAmount) : Number(inv.tkGrossAmount ?? 0);
+    const rate = input?.discountRate != null ? Number(input.discountRate) : Number(inv.tkDiscountRate ?? 12);
+    const discountAmount = round3((gross * rate) / 100);
+    const netAmount = round3(gross - discountAmount);
+    const diffAmount = round3(netAmount - reliquat);
+
+    if (Math.abs(diffAmount) >= 0.0005) {
+      throw new Error("L'archivage Ticket Resto exige un solde soldé (DIFF. TK == 0,000 TND).");
+    }
+
+    const now = new Date();
+    await prisma.$transaction(async (tx) => {
+      await tx.invoice.update({
+        where: { number },
+        data: {
+          tkReliquat: dec(reliquat),
+          tkGrossAmount: dec(gross),
+          tkDiscountRate: new Prisma.Decimal(rate.toFixed(2)),
+          tkDiscountAmount: dec(discountAmount),
+          tkNetAmount: dec(netAmount),
+          tkDiffAmount: dec(0),
+          tkArchived: true,
+          tkArchivedAt: now,
+          tkArchivedBy: user.fullName,
+          status: "TK_ARCHIVED",
+          paymentInstrument: "TICKET_RESTO",
+          netAmountReceived: dec(netAmount),
+          settledBy: "FILING_TK",
+          settledAt: now,
+        },
+      });
+      await logAudit(tx, user, number, "TK_ARCHIVE", {
+        fromDept: "FILING",
+        toDept: "ARCHIVE_TK",
+        fromStatus: inv.status,
+        toStatus: "TK_ARCHIVED",
+        details: `Solde Ticket Resto vérifié (DIFF. TK = 0,000 TND) · TK Net ${netAmount.toFixed(3)} TND archivé dans Archive Ticket Resto`,
+      });
+    });
+    refresh();
+    return { ok: true, message: `Facture ${number} archivée dans Archive Ticket Resto (0,000 TND).` };
   } catch (e) { return fail(e); }
 }
 
@@ -492,7 +819,14 @@ export async function collectionTransfer(number: string, target: "FILING" | "PRO
       } else if (target === "FILING") {
         await tx.invoice.update({
           where: { number },
-          data: { department: "FILING", status: "FILING_CHECK", physicalReturnStatus: "RECU", driverAlert: false, deptEnteredAt: now },
+          data: {
+            department: "FILING",
+            status: "FILING_CHECK",
+            physicalReturnStatus: "RECU",
+            driverAlert: false,
+            deptEnteredAt: now,
+            filingArchivedToCollection: false,
+          },
         });
         await logAudit(tx, user, number, "TRANSFER", {
           fromDept: inv.department, toDept: "FILING", fromStatus: inv.status, toStatus: "FILING_CHECK",

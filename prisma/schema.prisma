@@ -56,6 +56,22 @@ model Invoice {
   // Suivi Recouvrement / Chauffeur
   driverFollowUpNote String @default("")
 
+  // V3.1 Suivi Classement : Archivage incomplet vers Recouvrement & Ticket Resto
+  filingArchivedToCollection   Boolean   @default(false)
+  filingArchivedToCollectionAt DateTime?
+  tkHandoverStatus             String    @default("NONE") // NONE | PENDING | ACCEPTED
+  tkHandoverAcceptedAt         DateTime?
+  tkHandoverAcceptedBy         String?
+  tkReliquat                   Decimal?  @db.Decimal(14, 3)
+  tkGrossAmount                Decimal?  @db.Decimal(14, 3)
+  tkDiscountRate               Decimal   @default(12) @db.Decimal(5, 2)
+  tkDiscountAmount             Decimal?  @db.Decimal(14, 3)
+  tkNetAmount                  Decimal?  @db.Decimal(14, 3)
+  tkDiffAmount                 Decimal?  @db.Decimal(14, 3)
+  tkArchived                   Boolean   @default(false)
+  tkArchivedAt                 DateTime?
+  tkArchivedBy                 String?
+
   // Module Réclamations (Step 4)
   claimCode                 String? // CA | DP | M | RT | RV
   claimLabel                String?
@@ -107,6 +123,34 @@ model Invoice {
   @@index([waiverStatus])
   @@index([isTicketResto])
   @@index([driverCode])
+  @@index([filingArchivedToCollection])
+  @@index([tkArchived])
+}
+
+/// Copies en lecture seule des factures GMS transférées de Suivi Classement vers Service Traitement
+model FilingGmsArchive {
+  id                String    @id @default(cuid())
+  invoiceNumber     String
+  date              DateTime
+  dueDate           DateTime?
+  clientCode        String    @default("")
+  clientName        String    @default("")
+  driverCode        String    @default("")
+  driverName        String    @default("")
+  amount            Decimal   @db.Decimal(14, 3)
+  paymentMode       String    @default("")
+  dechargeChecked   Boolean   @default(true)
+  receptionChecked  Boolean   @default(true)
+  remark            String    @default("")
+  status            String    @default("Transférée Traitement")
+  transferredAt     DateTime  @default(now())
+  transferredBy     String
+  transferredByUser String    @default("")
+  attachmentCount   Int       @default(0)
+  attachmentsJson   String    @default("[]") @db.Text
+
+  @@index([invoiceNumber])
+  @@index([transferredAt])
 }
 
 /// Facture Consolidée / Relevé Général (Step 5 -> Step 6 -> Step 7)

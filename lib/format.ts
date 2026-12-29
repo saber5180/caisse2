@@ -21,3 +21,14 @@ export function duration(hours: number) {
 }
 
 export const slaLabel = (h: number) => (h % 24 === 0 ? `${h / 24}j` : `${h}h`);
+
+/** Y-axis formatter displaying exact TND values below 1 000 instead of rounding to "0k" */
+export function formatAxisTnd(v: number): string {
+  if (!Number.isFinite(v) || v === 0) return "0";
+  const abs = Math.abs(v);
+  if (abs >= 1000) {
+    const k = v / 1000;
+    return `${Number.isInteger(k) ? k : k.toFixed(1)}k`;
+  }
+  return String(Math.round(v));
+}

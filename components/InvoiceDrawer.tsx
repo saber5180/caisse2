@@ -13,11 +13,12 @@ import {
 } from "@/lib/constants";
 import { date, dateTime, tnd, tndFull } from "@/lib/format";
 import {
-  closeClaimAnomaly, collectionTransfer, decideCommercialWaiver, deleteAttachment,
-  filingAction, getInvoiceDetailExtras, manualDispatchInvoices, postInvoiceInSageX3,
-  reportStatementIssue, requestCommercialWaiver, saveDriverFollowUp, saveProcessingAudit,
-  settleMiscAtCashier, updateClaimDetails, updateFilingCheckboxes, uploadAttachment,
-  type InvoiceExtrasDTO,
+  acceptTicketRestoHandover, archiveTicketResto, closeClaimAnomaly, collectionTransfer,
+  decideCommercialWaiver, deleteAttachment, filingAction, filingTransferToProcessing,
+  getInvoiceDetailExtras, manualDispatchInvoices, postInvoiceInSageX3, reportStatementIssue,
+  requestCommercialWaiver, saveDriverFollowUp, saveInvoiceRemark, saveProcessingAudit,
+  saveTicketRestoCalculation, settleMiscAtCashier, ticketRestoRouteNext, updateClaimDetails,
+  updateFilingCheckboxes, uploadAttachment, type InvoiceExtrasDTO,
 } from "@/app/actions";
 import { exportHandoverSlipPdf } from "@/lib/exporters";
 import { ClaimCodeBadge, CustomerBadge, DeptBadge, SlaPill, StatusBadge, WaiverBadge } from "./ui";
@@ -25,7 +26,11 @@ import { useToast } from "./Toast";
 
 type R = { ok: boolean; message?: string; error?: string };
 
-export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO | null; user: SessionUser; onClose: () => void }) {
+export default function InvoiceDrawer({
+  inv, user, onClose, readOnly = false,
+}: {
+  inv: InvoiceDTO | null; user: SessionUser; onClose: () => void; readOnly?: boolean;
+}) {
   const [extras, setExtras] = useState<InvoiceExtrasDTO | null>(null);
   const [pending, start] = useTransition();
   const [tab, setTab] = useState<"actions" | "waiver" | "files" | "audit">("actions");
@@ -71,10 +76,20 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
   // Attachment category
   const [attCat, setAttCat] = useState("COPY");
 
+  // V3.1 Remarque / Note & Ticket Resto state
+  const [remarkText, setRemarkText] = useState("");
+  const [tkReliquatStr, setTkReliquatStr] = useState("");
+  const [tkGrossStr, setTkGrossStr] = useState("");
+  const [tkRateStr, setTkRateStr] = useState("12");
+
   useEffect(() => {
     setExtras(null);
     setTab("actions");
     if (!inv) return;
+    setRemarkText(inv.remark || "");
+    setTkReliquatStr((inv.tkReliquat ?? inv.amount).toFixed(3));
+    setTkGrossStr(inv.tkGrossAmount != null ? inv.tkGrossAmount.toFixed(3) : "");
+    setTkRateStr(String(inv.tkDiscountRate ?? 12));
     setDriverNote(inv.driverFollowUpNote || "");
     setMarkRecu(false);
     setInstrument(inv.isTicketResto ? "TICKET_RESTO" : inv.paymentInstrument || inv.paymentMode || "ESPECES");
@@ -103,8 +118,17 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
   if (!inv) return null;
 
   const isControlling = user.department === "CONTROLLING";
-  const canAct = inv.status !== "PAID_SETTLED" && (isControlling || user.department === inv.department);
-  const canRequestWaiver = inv.status !== "PAID_SETTLED" && WAIVER_ALLOWED_DEPTS.has(user.department);
+  const canAct = !readOnly && inv.status !== "PAID_SETTLED" && !inv.tkArchived && (isControlling || user.department === inv.department);
+  const canRequestWaiver = !readOnly && inv.status !== "PAID_SETTLED" && !inv.tkArchived && WAIVER_ALLOWED_DEPTS.has(user.department);
+  const canEditRemark = !readOnly && !inv.tkArchived && (isControlling || user.department === inv.department);
+
+  const tkReliquatNum = Number(tkReliquatStr.replace(",", ".")) || 0;
+  const tkGrossNum = Number(tkGrossStr.replace(",", ".")) || 0;
+  const tkRateNum = Number(tkRateStr.replace(",", "."));
+  const safeTkRate = Number.isFinite(tkRateNum) && tkRateNum >= 0 && tkRateNum <= 100 ? tkRateNum : 12;
+  const tkDiscountAmt = Math.round(((tkGrossNum * safeTkRate) / 100) * 1000) / 1000;
+  const tkNetAmt = Math.round((tkGrossNum - tkDiscountAmt) * 1000) / 1000;
+  const tkDiffAmt = Math.round((tkNetAmt - tkReliquatNum) * 1000) / 1000;
 
   const effectiveGross = inv.waiverStatus === "APPROVED" && inv.waiverAmount != null ? inv.waiverAmount : inv.amount;
   const rsNum = Number(rsVal.replace(",", ".")) || 0;
@@ -227,6 +251,40 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                 {inv.remark && <div className="col-span-2 border-t border-slate-200/70 pt-2 dark:border-slate-800 sm:col-span-4"><span className="text-slate-400">Remarque X3 : </span><span className="font-medium text-slate-800 dark:text-slate-200">{inv.remark}</span></div>}
               </div>
 
+              {/* V3.1 Remarque / Note Box — Directly above physical verification / action buttons */}
+              <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-400">
+                    Remarque / Note interne
+                  </label>
+                  {readOnly && (
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                      Lecture seule
+                    </span>
+                  )}
+                </div>
+                <textarea
+                  value={remarkText}
+                  disabled={!canEditRemark || pending}
+                  onChange={(e) => setRemarkText(e.target.value)}
+                  placeholder="Saisissez une remarque ou note interne (conservée lors des transferts et dans les archives)…"
+                  className="input min-h-14 text-xs disabled:bg-slate-50 disabled:text-slate-500 dark:disabled:bg-slate-900"
+                />
+                {canEditRemark && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={pending || remarkText.trim() === (inv.remark || "").trim()}
+                      onClick={() => run(() => saveInvoiceRemark(inv.number, remarkText))}
+                      className="btn-primary px-3 py-1 text-xs"
+                    >
+                      <Check className="size-3.5" />
+                      Enregistrer la note
+                    </button>
+                  </div>
+                )}
+              </section>
+
               {/* Controlling Pending Waiver Banner right at top */}
               {isControlling && inv.waiverStatus === "PENDING" && (
                 <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-500/40 dark:bg-amber-500/10">
@@ -278,8 +336,8 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                 </section>
               )}
 
-              {/* STEP 2: FILING FOLLOW-UP (GMS ONLY) */}
-              {canAct && inv.department === "FILING" && (
+              {/* STEP 2: FILING FOLLOW-UP (GMS & TICKET RESTO) */}
+              {canAct && inv.department === "FILING" && !inv.isTicketResto && (
                 <section className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/30 p-4 dark:border-blue-500/30 dark:bg-blue-500/10">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-400">2. Suivi Classement (Vérification Physique GMS)</h4>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -304,17 +362,119 @@ export default function InvoiceDrawer({ inv, user, onClose }: { inv: InvoiceDTO 
                   </div>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button disabled={pending || (!inv.dechargeChecked || !inv.receptionChecked) && !(inv.waiverStatus === "APPROVED" && inv.waiverReason === "NO_STAMP_AUTH")}
-                      onClick={() => run(() => filingAction(inv.number, "TO_PROCESSING"), true)}
+                      onClick={() => run(() => filingTransferToProcessing([inv.number]), true)}
                       className="btn-success flex-1 text-xs">
-                      <FileCheck2 className="size-3.5" />Dossier complet → Traitement (Étape 5)
+                      <FileCheck2 className="size-3.5" />Regrouper &amp; Transférer → Service Traitement
                     </button>
                     <button disabled={pending} onClick={() => run(() => filingAction(inv.number, "TO_COLLECTION"), true)} className="btn-warning text-xs">
-                      <Truck className="size-3.5" />Bascule → Recouvrement
-                    </button>
-                    <button disabled={pending} onClick={() => run(() => filingAction(inv.number, "ARCHIVE_HOLD"))} className="btn-ghost text-xs">
-                      <Archive className="size-3.5" />Archiver en attente
+                      <Truck className="size-3.5" />→ Recouvr. (Archiver dans Incomplets)
                     </button>
                   </div>
+                </section>
+              )}
+
+              {/* STEP 2B: SUIVI TICKET RESTO (Handover acceptance + 12% discount + DIFF. TK) */}
+              {canAct && inv.department === "FILING" && inv.isTicketResto && (
+                <section className="space-y-3 rounded-lg border border-purple-200 bg-purple-50/30 p-4 dark:border-purple-500/30 dark:bg-purple-500/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-purple-900 dark:text-purple-300">
+                      Suivi Ticket Resto (Passation &amp; Remise 12 %)
+                    </h4>
+                    <span className={clsx("rounded border px-2 py-0.5 text-[10.5px] font-semibold",
+                      inv.tkHandoverStatus === "ACCEPTED"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        : "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300")}>
+                      {inv.tkHandoverStatus === "ACCEPTED" ? "TK Accepté" : "Attente passation"}
+                    </span>
+                  </div>
+
+                  {inv.tkHandoverStatus !== "ACCEPTED" ? (
+                    <div className="space-y-2.5 rounded-md border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                      <p>Les champs de montant Ticket Resto sont verrouillés jusqu&apos;à l&apos;acceptation de la passation.</p>
+                      <button
+                        disabled={pending}
+                        onClick={() => run(() => acceptTicketRestoHandover(inv.number))}
+                        className="btn-primary w-full text-xs"
+                      >
+                        <Check className="size-3.5" />✓ Accepter passation
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Montant Fact.</label>
+                          <div className="mt-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold num dark:border-slate-700 dark:bg-slate-950">
+                            {tnd(inv.amount)} TND
+                          </div>
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Reliquat</label>
+                          <input value={tkReliquatStr} onChange={(e) => setTkReliquatStr(e.target.value)} className="input mt-1 font-mono num" />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Montant TK Brut</label>
+                          <input value={tkGrossStr} onChange={(e) => setTkGrossStr(e.target.value)} placeholder="0.000" className="input mt-1 font-mono num" />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Remise TK (%)</label>
+                          <input value={tkRateStr} onChange={(e) => setTkRateStr(e.target.value)} className="input mt-1 font-mono num" />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Remise TK</label>
+                          <div className="mt-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-semibold text-amber-800 num dark:border-slate-700 dark:bg-slate-950 dark:text-amber-300">
+                            {tnd(tkDiscountAmt)} TND
+                          </div>
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Montant TK avec Remise</label>
+                          <div className="mt-1 rounded-md border border-blue-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-[#1E3A8A] num dark:border-blue-500/30 dark:bg-slate-950 dark:text-blue-300">
+                            {tnd(tkNetAmt)} TND
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className={clsx("flex items-center justify-between rounded-md border px-3 py-2 text-xs font-semibold",
+                        Math.abs(tkDiffAmt) < 0.0005
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                          : tkDiffAmt < 0
+                            ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300"
+                            : "border-blue-200 bg-blue-50 text-[#1E3A8A] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300")}>
+                        <span>DIFF. TK (TK Net − Reliquat)</span>
+                        <span className="font-mono text-sm font-bold num">
+                          {Math.abs(tkDiffAmt) < 0.0005 ? "0,000 TND" : `${tkDiffAmt < 0 ? "− " : "+ "}${tnd(Math.abs(tkDiffAmt))} TND`}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          disabled={pending}
+                          onClick={() => run(() => saveTicketRestoCalculation(inv.number, { reliquat: tkReliquatNum, grossAmount: tkGrossNum, discountRate: safeTkRate }))}
+                          className="btn-ghost text-xs"
+                        >
+                          Enregistrer
+                        </button>
+                        {Math.abs(tkDiffAmt) < 0.0005 && (
+                          <button
+                            disabled={pending}
+                            onClick={() => run(() => archiveTicketResto(inv.number, { reliquat: tkReliquatNum, grossAmount: tkGrossNum, discountRate: safeTkRate }), true)}
+                            className="btn-success flex-1 text-xs"
+                          >
+                            <Archive className="size-3.5" />→ Archiver TK (0,000 TND)
+                          </button>
+                        )}
+                        {tkDiffAmt < 0 && (
+                          <button
+                            disabled={pending}
+                            onClick={() => run(() => ticketRestoRouteNext(inv.number, { reliquat: tkReliquatNum, grossAmount: tkGrossNum, discountRate: safeTkRate }), true)}
+                            className="btn-danger flex-1 text-xs"
+                          >
+                            <ArrowRight className="size-3.5" />→ Transférer Service Suivant
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </section>
               )}
 
